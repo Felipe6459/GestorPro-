@@ -1,9 +1,9 @@
 /* ==========================================================================
-   GestorPro — Tema Profissional v4 FUTURISTA (performance mobile) (2026-12-11)
+   GestorPro — Tema Profissional v5 FUTURISTA (performance mobile + contraste login) (2026-12-11)
    Pedido do Felipe: "painel com cara de painel futurista, painel
    atualizado" em TODAS as páginas — mudança grande e visível.
    Carregar POR ÚLTIMO no <head>:
-     <link rel="stylesheet" href="./tema-profissional.css?v=4">
+     <link rel="stylesheet" href="./tema-profissional.css?v=5">
    Páginas: painel.html, index.html (login), parceiro.html,
             cadastro-vendedor.html, recuperar-senha.html, indicar.html
    Só visual (CSS). Mira nas classes REAIS de cada tela:
@@ -539,4 +539,57 @@ input[type="checkbox"],input[type="radio"]{accent-color:var(--gp-violet);min-hei
 }
 @media (hover:none){
   tbody tr:hover td{background:rgba(255,255,255,.032)!important}
+}
+
+
+/* ==========================================================================
+   v5 — CONTRASTE LOGIN / PÁGINAS EXTERNAS (2026-12-11)
+   Correção: botão Entrar invisível (branco sobre claro) no celular.
+   Regras explícitas e opacas para login, cadastro, recuperar senha,
+   indicar e parceiro — nada depende de vidro/transparência aqui.
+   ========================================================================== */
+:root{color-scheme:dark}
+html,body{background-color:#050510!important}
+body{color:#f2f4ff!important}
+.box{
+  background:linear-gradient(160deg,#1b1e42,#0d0f26 70%)!important;
+  color:#f2f4ff!important;border:1px solid rgba(139,92,246,.55)!important;
+}
+.box p,.box label,.box .muted,.box .signup-note,.box .version{color:#c3c7e6!important}
+.box h1,.box h2{color:#fff!important;-webkit-text-fill-color:#fff!important}
+.box input,.box select,.box textarea{
+  background:#080a1e!important;color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  border:1px solid rgba(139,92,246,.55)!important;opacity:1!important;
+}
+.box input::placeholder{color:#9aa0c7!important;-webkit-text-fill-color:#9aa0c7!important;opacity:1}
+.box input:-webkit-autofill,.box input:-webkit-autofill:focus{
+  -webkit-box-shadow:0 0 0 60px #080a1e inset!important;
+  -webkit-text-fill-color:#fff!important;caret-color:#fff;
+}
+.box button,.box .primary,#loginBtn,#forgotBtn,#resetBtn{
+  background:linear-gradient(120deg,#7c3aed,#06b6d4)!important;
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+  border:1px solid rgba(103,232,249,.65)!important;
+  opacity:1!important;visibility:visible!important;
+  font-weight:850!important;text-shadow:0 1px 8px rgba(0,0,20,.45);
+}
+.box button:disabled{opacity:.78!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+.box .signup,a.signup{
+  display:block!important;background:linear-gradient(120deg,#7c3aed,#06b6d4)!important;
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+  border:1px solid rgba(103,232,249,.65)!important;opacity:1!important;
+  font-weight:850!important;text-align:center!important;
+}
+.box .link{color:#67e8f9!important}
+/* Indicar */
+.card{background:linear-gradient(160deg,#1b1e42,#0d0f26 70%)!important;color:#f2f4ff!important}
+.card p,.card .fine{color:#c3c7e6!important}
+.actions .primary,a.primary{
+  background:linear-gradient(120deg,#7c3aed,#06b6d4)!important;
+  color:#fff!important;-webkit-text-fill-color:#fff!important;opacity:1!important;
+}
+.actions .secondary,a.secondary{
+  background:#23264d!important;color:#fff!important;
+  -webkit-text-fill-color:#fff!important;border:1px solid rgba(139,92,246,.55)!important;
 }
