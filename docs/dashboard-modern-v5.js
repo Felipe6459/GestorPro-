@@ -119,14 +119,15 @@ function render(d){
  <div class="gpm-bottom">
   <div class="gpm-card"><div class="gpm-card-head"><div><div class="gpm-card-title">Próximos vencimentos</div><div class="gpm-card-desc">Clientes que precisam de acompanhamento</div></div></div><div class="gpm-list"><div class="gpm-row head"><span>Cliente</span><span>Plano</span><span>Vencimento</span><span>Status</span></div>${up.length?up.map(x=>`<div class="gpm-row"><span class="gpm-client">${esc(x.name)}</span><span class="gpm-small">${esc(x.plan||'Assinatura')}</span><span class="gpm-small">${String(x.due_date).slice(8,10)}/${String(x.due_date).slice(5,7)}</span><span><span class="gpm-status">Acompanhar</span></span></div>`).join(''):'<div class="gpm-empty">Nenhum vencimento nos próximos 7 dias.</div>'}</div></div>
   <div class="gpm-card"><div class="gpm-card-head"><div><div class="gpm-card-title">Resumo financeiro</div><div class="gpm-card-desc">Valores atuais do painel</div></div></div><div class="gpm-finance">
-   <div class="gpm-fin-item"><div class="gpm-fin-label">Receita</div><div class="gpm-fin-value">${money(d.revenue)}</div></div>
-   <div class="gpm-fin-item"><div class="gpm-fin-label">Despesas</div><div class="gpm-fin-value red">${money(d.monthExpense)}</div></div>
-   <div class="gpm-fin-item"><div class="gpm-fin-label">Servidores / mês</div><div class="gpm-fin-value">${money(d.serverCost)}</div></div>
-   <div class="gpm-fin-item"><div class="gpm-fin-label">Lucro real</div><div class="gpm-fin-value green">${money(d.profit)}</div></div>
+   <div class="gpm-fin-item"><div class="gpm-fin-label">Receita (recebido)</div><div class="gpm-fin-value" data-gp-fin="received">${window.__gpFinance?money(window.__gpFinance.received):'—'}</div></div>
+   <div class="gpm-fin-item"><div class="gpm-fin-label">Despesas</div><div class="gpm-fin-value red" data-gp-fin="expense">${window.__gpFinance?money(window.__gpFinance.expense):'—'}</div></div>
+   <div class="gpm-fin-item"><div class="gpm-fin-label">Créditos consumidos</div><div class="gpm-fin-value" data-gp-fin="credit">${window.__gpFinance?money(window.__gpFinance.credit):'—'}</div></div>
+   <div class="gpm-fin-item"><div class="gpm-fin-label">Lucro real</div><div class="gpm-fin-value green" data-gp-fin="result">${window.__gpFinance?money(window.__gpFinance.result):'—'}</div></div>
   </div></div>
  </div>`;
  document.querySelectorAll('#dash>.cards,#dash>.panel').forEach(x=>{if(x.id!=='gpDashboardModern')x.style.display='none'});document.getElementById('dash')?.classList.add('gp-modern-ready');
 }
+window.addEventListener('gp:finance',e=>{const f=e.detail||{};document.querySelectorAll('[data-gp-fin]').forEach(el=>{const v=money(f[el.dataset.gpFin]);if(el.textContent!==v)el.textContent=v})});
 async function boot(){
  style();org=await getOrg();if(!org)return;const d=await data();render(d);
  clearInterval(timer);timer=setInterval(async()=>{const x=await data();render(x)},60000);

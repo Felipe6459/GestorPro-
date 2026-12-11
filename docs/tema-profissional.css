@@ -1,9 +1,9 @@
 /* ==========================================================================
-   GestorPro — Tema Profissional v3 FUTURISTA (2026-12-11)
+   GestorPro — Tema Profissional v4 FUTURISTA (performance mobile) (2026-12-11)
    Pedido do Felipe: "painel com cara de painel futurista, painel
    atualizado" em TODAS as páginas — mudança grande e visível.
    Carregar POR ÚLTIMO no <head>:
-     <link rel="stylesheet" href="./tema-profissional.css?v=3">
+     <link rel="stylesheet" href="./tema-profissional.css?v=4">
    Páginas: painel.html, index.html (login), parceiro.html,
             cadastro-vendedor.html, recuperar-senha.html, indicar.html
    Só visual (CSS). Mira nas classes REAIS de cada tela:
@@ -499,4 +499,44 @@ input[type="checkbox"],input[type="radio"]{accent-color:var(--gp-violet);min-hei
 @media (max-width:420px){
   .gpm-kpis,.cards{grid-template-columns:1fr 1fr!important}
   .gpm-label{letter-spacing:1.2px!important}
+}
+
+
+/* ==========================================================================
+   v4 — PERFORMANCE MOBILE (2026-12-11)
+   Mesmo visual futurista, sem o custo que travava o celular:
+   blur de vidro (invisível sobre fundo escuro/opaco), animação infinita
+   sob os vidros, pulso em cada linha da lista e glow grande em repetidos.
+   Desktop intacto.
+   ========================================================================== */
+@media (max-width:900px){
+  :root{
+    --gp-glass:rgba(16,18,42,.93);--gp-glass2:rgba(22,24,54,.94);
+    --gp-glass3:rgba(30,32,68,.95);
+    --gp-shadow:0 8px 20px rgba(0,0,10,.45),inset 0 1px 0 rgba(255,255,255,.07);
+    --gp-glow:0 0 14px rgba(124,58,237,.22);
+  }
+  .top,.tabs,.panel,.card,.gpm-card,.gpcm-panel,.gpcm-card,.gp-notify-panel,
+  .info-section,.gp-pay-box,.gp-cash-history,.wallet,.box,.gpm-kpi,
+  .secondary,.toast,[class*="toast"]{
+    backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  }
+  .tabs{background:rgba(10,10,30,.97)!important}
+  body{background-attachment:scroll!important}
+  body::after{animation:none;opacity:.55}
+  body::before{mask-image:none;-webkit-mask-image:none;opacity:.45}
+  .client-status::before,.gpm-status::before,.pill::before{animation:none}
+  .client-status,.gpm-status,.pill,.tag{box-shadow:none}
+  button,.primary{box-shadow:0 6px 16px rgba(124,58,237,.35)!important}
+  .brand,.tabs::before,.gpm-donut{filter:none}
+  .gpm-main,.card .num,.num,.gpcm-number{text-shadow:none}
+  .tabs button,.gpm-row,.gpm-client,button,td,.gpcm-state,
+  .card,.gpm-kpi{transition:none}
+  .card:hover,.gpm-kpi:hover,.gpm-row:hover,.gpm-client:hover,
+  button:hover{transform:none;filter:none}
+  .gpm-row,.gpm-client{content-visibility:auto;contain-intrinsic-size:auto 56px}
+  .view{animation-duration:.25s}
+}
+@media (hover:none){
+  tbody tr:hover td{background:rgba(255,255,255,.032)!important}
 }

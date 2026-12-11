@@ -51,7 +51,14 @@ function ensureCss(){
  document.head.appendChild(s)
  const f=$('finance');if(f)f.classList.add('gp-finance-loading');
 }
+let lastFinanceKey='';
+function publishFinance(d){
+ const key=[d.received,d.expense,d.credit,d.result,d.start].join('|');
+ window.__gpFinance={received:d.received,expense:d.expense,credit:d.credit,result:d.result,start:d.start};
+ if(key!==lastFinanceKey){lastFinanceKey=key;window.dispatchEvent(new CustomEvent('gp:finance',{detail:window.__gpFinance}))}
+}
 function updateCards(d){
+ publishFinance(d);
  const values={fRevenue:d.received,fExpense:d.expense,fServer:0,fPurchase:0,fOperating:d.received-d.expense,fProfit:d.result};
  const set=(id,v)=>{const x=$(id);if(x){const next=money(v);if(x.textContent!==next)x.textContent=next}};
  Object.entries(values).forEach(([id,v])=>set(id,v));
@@ -64,6 +71,8 @@ async function getHistory(){return cashHistory||[]}
 function ensureCashBox(d,h){
  const f=$('finance');if(!f)return;
  let p=$('gpCashBox');if(!p){p=document.createElement('div');p.id='gpCashBox';p.className='panel';f.insertBefore(p,f.firstChild)}
+ const sig=JSON.stringify([d.start,d.received,d.expense,d.credit,d.result,d.paymentCount,d.clientCount,h.length,h[0]?.closed_at]);
+ if(p.dataset.sig===sig)return;p.dataset.sig=sig;
  const rows=h.map(x=>'<tr><td>'+fmtDateTime(x.period_start_at||x.period_start)+' → '+fmtDateTime(x.period_end_at||x.period_end)+'</td><td>'+money(x.revenue)+'</td><td>'+x.payment_count+'</td><td>'+x.new_client_count+'</td><td class="'+(Number(x.net_profit)>=0?'pos':'neg')+'">'+money(x.net_profit)+'</td><td>'+fmtDateTime(x.closed_at)+'</td></tr>').join('');
  const prev=h[1],last=h[0];let compare='';if(prev&&last){const a=Number(prev.payment_count||0),b=Number(last.payment_count||0);compare=a===0?(b>0?'Crescimento: novo período com pagamentos registrados.':'Sem pagamentos nos dois períodos.'):'Variação de pagamentos vs. último fechamento: '+(((b-a)/a)*100).toFixed(1).replace('.',',')+'%'}
  p.innerHTML='<div class="gp-cash-head"><div><div class="gp-cash-title">💰 Meu fechamento de caixa</div><div class="gp-cash-sub">Caixa individual deste vendedor · período iniciado em <span class="gp-cash-period">'+fmtDateTime(d.start)+'</span>.</div></div><button id="gpCloseCash" class="secondary">Fechar meu caixa</button></div><div class="gp-cash-grid"><div><span>Recebido no período</span><b>'+money(d.received)+'</b><small>'+d.paymentCount+' pagamento(s) · '+d.clientCount+' cliente(s)</small></div><div><span>Despesas</span><b>'+money(d.expense)+'</b></div><div><span>Créditos consumidos</span><b>'+money(d.credit)+'</b></div><div><span>Resultado do caixa</span><b class="'+(d.result>=0?'ok':'bad')+'">'+money(d.result)+'</b></div></div><div class="gp-cash-form"><div><label>Início do período</label><input id="gpCashStart" type="datetime-local" value="'+localInput(d.start)+'" readonly></div><div><label>Fechar até (data e hora)</label><input id="gpCashEnd" type="datetime-local" value="'+localInput(d.end)+'" max="'+localInput(d.end)+'"></div><button id="gpCloseCash2">Fechar período</button></div><p class="gp-cash-note">O fechamento é individual. Ao fechar, os valores ficam no histórico e um novo período começa exatamente no horário escolhido. O saldo de créditos disponíveis não é alterado.</p><div class="gp-cash-history"><h3>📚 Meu histórico de fechamentos</h3><div class="table"><table><thead><tr><th>Período</th><th>Recebido</th><th>Pagamentos</th><th>Novos clientes</th><th>Resultado</th><th>Fechado em</th></tr></thead><tbody>'+(rows||'<tr><td colspan="6">Nenhum fechamento realizado ainda.</td></tr>')+'</tbody></table></div><div class="gp-cash-compare">'+esc(compare)+'</div></div>';
@@ -103,7 +112,8 @@ function addPaymentButtons(){
 }
 async function boot(){
  ensureCss();if(!org)org=await getOrg();if(!stateStart)stateStart=await getState();await refresh();addPaymentButtons();
- new MutationObserver(()=>{addPaymentButtons()}).observe(document.body,{childList:true,subtree:true});
- setInterval(refresh,5000);setInterval(addPaymentButtons,1500)
+ let btnTimer=0;
+ new MutationObserver(()=>{clearTimeout(btnTimer);btnTimer=setTimeout(addPaymentButtons,350)}).observe(document.body,{childList:true,subtree:true});
+ setInterval(refresh,5000)
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,1200));else setTimeout(boot,1200);
