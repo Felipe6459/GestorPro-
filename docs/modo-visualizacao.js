@@ -26,6 +26,15 @@
 
   function saved() {
     try {
+      /* v16: print 19:33 — aparelho estreito preso no modo computador
+         salvo (palco escalado, metade esquerda preta, sem barra
+         inferior e botao de voltar dentro do palco). Reseta UMA vez
+         para celular nesta versao; depois a escolha dele vale. */
+      if (window.innerWidth > 0 && window.innerWidth <= 900 &&
+          localStorage.getItem('gpModoResetV16') !== '1') {
+        localStorage.setItem('gpModoResetV16', '1');
+        localStorage.setItem(KEY, 'celular');
+      }
       var m = localStorage.getItem(KEY);
       if (m === 'computador' || m === 'celular') return m;
     } catch (e) {}
@@ -86,10 +95,24 @@
       var secao = wrap.querySelector('section');
       if (secao) wrap.insertBefore(tabs, secao);
       else wrap.appendChild(tabs);
-      tabs.style.transform = '';
-      tabs.style.height = '';
-      tabs.style.bottom = '';
     }
+    /* v16: nenhum residuo do palco no modo celular. */
+    document.querySelectorAll('.tabs').forEach(function (t) {
+      t.style.removeProperty('transform');
+      t.style.removeProperty('transform-origin');
+      t.style.removeProperty('height');
+      t.style.removeProperty('bottom');
+    });
+    if (wrap) {
+      wrap.style.removeProperty('width');
+      wrap.style.removeProperty('transform');
+      wrap.style.removeProperty('margin-left');
+      wrap.style.removeProperty('padding-left');
+    }
+    var stage = document.getElementById('gpPcStage');
+    if (stage) stage.remove();
+    var spacer = document.getElementById('gpPcSpacer');
+    if (spacer) spacer.remove();
   }
 
   function aplicarEscala(modo) {
@@ -311,8 +334,9 @@
       document.body.appendChild(menuBtn);
     }
     if (!document.getElementById('gpModoBtn')) {
-      var top = document.querySelector('.top');
-      if (top) {
+      /* v16: botao FORA do palco, fixo na tela — sempre visivel e
+         alcancavel para voltar ao modo celular. */
+      if (document.body) {
         var btn = document.createElement('button');
         btn.id = 'gpModoBtn';
         btn.type = 'button';
@@ -328,12 +352,7 @@
           if (scroll) scroll.scrollTop = 0;
           window.scrollTo(0, 0);
         };
-        var refresh = document.getElementById('refresh');
-        if (refresh && refresh.parentNode) {
-          refresh.parentNode.insertBefore(btn, refresh);
-        } else {
-          top.appendChild(btn);
-        }
+        document.body.appendChild(btn);
       }
     }
     montarBarraInferior();

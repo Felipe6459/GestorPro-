@@ -1097,3 +1097,42 @@ html.gp-modo-celular body #gpMenuButton,
 html.gp-modo-celular #gpMenuBtn{
   display:none!important;visibility:hidden!important;pointer-events:none!important;
 }
+
+/* ==========================================================================
+   v16 — CELULAR 100% DA LARGURA, SEM PALCO (2026-12-13, print 19:33)
+   Conteudo espremido na metade direita, metade esquerda preta e sem
+   barra inferior: modo computador salvo vazando no aparelho estreito.
+   O JS reseta a preferencia uma vez; aqui, no modo celular, nenhum
+   residuo de palco/escala/largura fixa pode afetar o conteudo, a
+   barra inferior fica visivel e o botao de modo fica fixo e
+   alcancavel (fora do palco) nos dois modos.
+   ========================================================================== */
+html.gp-modo-celular,html.gp-modo-celular body{
+  overflow-x:hidden!important;max-width:100vw!important;height:auto!important;
+}
+html.gp-modo-celular #gpPcScroll,
+html.gp-modo-celular #gpPcStage,
+html.gp-modo-celular #gpPcSpacer{display:none!important}
+html.gp-modo-celular body .wrap{
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  margin-left:0!important;margin-right:0!important;
+  transform:none!important;zoom:1!important;box-sizing:border-box!important;
+}
+@media (max-width:900px){
+  html.gp-modo-celular #gpBottomNav{
+    display:flex!important;visibility:visible!important;
+    position:fixed!important;left:0!important;right:0!important;bottom:0!important;
+    z-index:110!important;
+  }
+  html.gp-modo-celular body{padding-bottom:86px!important}
+}
+#gpModoBtn{
+  position:fixed!important;right:12px!important;bottom:96px!important;z-index:300!important;
+  padding:10px 14px!important;border-radius:999px!important;
+  font-size:13px!important;font-weight:700!important;color:#fff!important;cursor:pointer;
+  background:linear-gradient(160deg,#221a52,#0d0b26)!important;
+  border:1px solid rgba(139,92,246,.7)!important;
+  box-shadow:0 10px 26px rgba(0,0,10,.65),0 0 18px rgba(124,58,237,.35)!important;
+}
+html.gp-modo-pc #gpModoBtn{bottom:16px!important}
+#gpModoBtn:active{transform:scale(.96)}
