@@ -67,17 +67,17 @@ function garantirQr(){
  return qrEl;
 }
 function posicionar(){
- const dash=$('dash');if(!dash)return false;
+ /* Cobrar agora fica na Dashboard (slot apos os graficos);
+    o card do WhatsApp QR mora na aba WhatsApp. */
  const card=garantirCard(),box=garantirQr();
- const kpis=document.querySelector('#gpDashboardModern .gpm-kpis');
- const modern=$('gpDashboardModern');
- const ancora=kpis||modern;
- if(ancora){
-  if(card.previousElementSibling!==ancora)ancora.after(card);
+ const slot=$('gpSlotCobrar');
+ if(slot){
+  if(card.parentElement!==slot)slot.appendChild(card);
  }else if(!card.isConnected){
-  return false; /* Dashboard moderno ainda carregando: espera, sem criar outro */
+  return false; /* Dashboard ainda carregando: espera, sem criar outro */
  }
- if(box.previousElementSibling!==card)card.after(box);
+ const abaWa=$('whatsapp');
+ if(abaWa&&box.parentElement!==abaWa)abaWa.appendChild(box);
  return true;
 }
 function agendarPosicao(){
@@ -86,7 +86,7 @@ function agendarPosicao(){
  retryTimer=setInterval(()=>{
   if(posicionar()||++tentativas>60){
    clearInterval(retryTimer);retryTimer=null;
-   if(cardEl&&!cardEl.isConnected){const dash=$('dash');if(dash){dash.appendChild(cardEl);cardEl.after(garantirQr())}}
+   if(cardEl&&!cardEl.isConnected){const dash=$('dash');if(dash)dash.appendChild(cardEl)}
   }
  },150);
 }
@@ -105,7 +105,7 @@ function render(){
  ${hoje.length?`<div class="gp-cobrar-grupo"><b>Vence hoje (${hoje.length})</b>${hoje.map(c=>row(c,'Hoje')).join('')}</div>`:''}
  ${amanha.length?`<div class="gp-cobrar-grupo"><b>Vence amanhã (${amanha.length})</b>${amanha.map(c=>row(c,'Amanhã')).join('')}</div>`:''}
  ${vencidos.length?`<div class="gp-cobrar-grupo"><b>Vencidos (${vencidos.length})</b>${vencidos.slice(0,20).map(c=>row(c,'Vencido há '+Math.abs(days(c.due_date))+' dia(s)')).join('')}</div>`:''}
- ${!hoje.length&&!amanha.length&&!vencidos.length?'<p>Ninguém para cobrar hoje. 🎉</p>':''}`;
+ ${!hoje.length&&!amanha.length&&!vencidos.length?'<p>Tudo em dia por aqui 🎉</p>':''}`;
  }finally{montando=false}
 }
 function renderQr(){
@@ -147,7 +147,7 @@ function boot(){
    const qrs=document.querySelectorAll('#gpWhatsappQr,.gp-qr');
    /* so age se sumiu, duplicou ou saiu do lugar */
    if($('dash')&&(cards.length!==1||qrs.length!==1||!cardEl||!cardEl.isConnected||!qrEl||!qrEl.isConnected))render();
-   else if(cardEl&&qrEl&&qrEl.previousElementSibling!==cardEl)posicionar();
+   else if(cardEl&&qrEl&&(!qrEl.isConnected||qrEl.parentElement!==$('whatsapp')||($('gpSlotCobrar')&&cardEl.parentElement!==$('gpSlotCobrar'))))posicionar();
   },200);
  }).observe(document.body,{childList:true,subtree:true});
 }

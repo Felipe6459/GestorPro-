@@ -298,6 +298,7 @@
     });
   }
   function montarHero() {
+    return; /* saudacao agora e da Dashboard enxuta (dashboard-modern-v5.js) */
     var dash = document.getElementById('dash');
     if (!dash || document.getElementById('gpHero')) return;
     var hero = document.createElement('div');
