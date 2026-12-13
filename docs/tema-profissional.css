@@ -866,3 +866,39 @@ html.gp-pc-scale body > .tabs{z-index:90!important}
    encolhe para caber na largura do celular. */
 html.gp-pc-scale #clientInfoOverlay{z-index:200!important}
 html.gp-pc-scale #clientInfoCard{max-width:92vw!important;max-height:88vh!important;overflow-y:auto!important}
+
+/* ==========================================================================
+   v10 — MENU LATERAL RECOLHÍVEL NO MODO COMPUTADOR (2026-12-13)
+   Felipe: recolher o menu deixando só os 3 tracinhos, e a tela
+   esticar ocupando o espaço do menu. O botão ☰ (#gpMenuBtn) fica
+   fixo no canto superior esquerdo, em tamanho real (fora da escala,
+   fácil de tocar). Recolhido (.gp-menu-recolhido, só no modo pc):
+   a sidebar some; no celular/app o JS encolhe o palco de 980 para
+   722px, a escala cresce e o conteúdo estica para a largura toda;
+   no desktop o conteúdo perde o recuo da sidebar.
+   ========================================================================== */
+#gpMenuBtn{display:none}
+html.gp-modo-pc #gpMenuBtn{
+  display:flex;align-items:center;justify-content:center;
+  position:fixed;top:10px;left:10px;z-index:120;
+  width:44px;height:44px;padding:0;
+  font-size:21px;line-height:1;color:#fff;cursor:pointer;
+  background:linear-gradient(160deg,#221a52,#0d0b26)!important;
+  border:1px solid rgba(139,92,246,.65)!important;border-radius:13px!important;
+  box-shadow:0 10px 26px rgba(0,0,10,.65),0 0 18px rgba(124,58,237,.35)!important;
+}
+html.gp-modo-pc #gpMenuBtn:active{transform:scale(.94)}
+/* Espaço para o ☰ não cobrir o topo da sidebar nem do conteúdo. */
+html.gp-modo-pc body .tabs{padding-top:70px!important}
+html.gp-pc-scale body > .tabs{padding-top:150px!important}
+html.gp-modo-pc.gp-menu-recolhido body .tabs{display:none!important}
+/* Desktop recolhido: conteúdo ocupa a largura toda. */
+html.gp-modo-pc.gp-menu-recolhido body .wrap{
+  padding-left:22px!important;padding-top:70px!important;
+}
+/* Celular/app recolhido: palco de 722px (JS), conteúdo sem o recuo
+   da sidebar e com respiro no topo para o ☰. */
+html.gp-pc-scale.gp-menu-recolhido body .wrap{
+  width:722px!important;
+  padding:104px 22px 52px 22px!important;
+}

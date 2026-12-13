@@ -9,12 +9,17 @@
    igual ao Chrome. A sidebar (.tabs) fica fora do palco, fixa e
    escalada à parte, para não rolar junto. Modais/toasts que os outros
    scripts penduram no <body> continuam fora do palco (tamanho normal,
-   utilizáveis). Também marca o cliente clicado com destaque forte e
+   utilizáveis). v10: menu lateral recolhível pelos 3 tracinhos —
+   recolhido, a sidebar some e o palco encolhe de 980 para 722px
+   (980 - 258 da sidebar), então a escala cresce e o conteúdo
+   estica ocupando a tela toda. Também marca o cliente clicado com destaque forte e
    persistente (classe .gp-cliente-selecionado no CSS).
    Só apresentação: nenhuma lógica de negócio muda. */
 (function () {
   var KEY = 'gpModoVisualizacao';
+  var KEY_MENU = 'gpMenuRecolhido';
   var LARGURA_PC = 980; // largura de referência do modo computador
+  var LARGURA_PC_SEM_MENU = 722; // 980 - 258 (sidebar): conteúdo estica
   var escalaAtual = 1;
   var larguraAnterior = window.innerWidth;
   var ro = null;
@@ -25,6 +30,14 @@
       if (m === 'computador' || m === 'celular') return m;
     } catch (e) {}
     return window.innerWidth <= 900 ? 'computador' : 'celular';
+  }
+
+  function menuRecolhido() {
+    try { return localStorage.getItem(KEY_MENU) === '1'; } catch (e) { return false; }
+  }
+
+  function larguraPalco() {
+    return menuRecolhido() ? LARGURA_PC_SEM_MENU : LARGURA_PC;
   }
 
   function palco() { return document.getElementById('gpPcScroll'); }
@@ -91,9 +104,14 @@
       return;
     }
     montarPalco();
-    escalaAtual = window.innerWidth / LARGURA_PC;
+    /* Recolhido, o palco é mais estreito (sem a sidebar), logo a
+       escala é maior e o conteúdo estica para a largura toda. */
+    escalaAtual = window.innerWidth / larguraPalco();
     var stage = document.getElementById('gpPcStage');
-    if (stage) stage.style.transform = 'scale(' + escalaAtual + ')';
+    if (stage) {
+      stage.style.width = larguraPalco() + 'px';
+      stage.style.transform = 'scale(' + escalaAtual + ')';
+    }
     var tabs = document.querySelector('body > .tabs');
     if (tabs) {
       tabs.style.transformOrigin = '0 0';
@@ -111,6 +129,7 @@
     var root = document.documentElement;
     root.classList.toggle('gp-modo-pc', modo === 'computador');
     root.classList.toggle('gp-modo-celular', modo !== 'computador');
+    root.classList.toggle('gp-menu-recolhido', menuRecolhido());
     var v = document.querySelector('meta[name="viewport"]');
     if (v) v.setAttribute('content', 'width=device-width,initial-scale=1');
     aplicarEscala(modo);
@@ -122,6 +141,20 @@
         : 'Ver o painel como no computador (página reduzida, igual ao Chrome)';
     }
     if (modo !== 'computador') markHamburger();
+    var menuBtn = document.getElementById('gpMenuBtn');
+    if (menuBtn) {
+      var recolhido = menuRecolhido();
+      menuBtn.title = recolhido ? 'Mostrar o menu lateral' : 'Recolher o menu lateral';
+      menuBtn.setAttribute('aria-label', menuBtn.title);
+      menuBtn.setAttribute('aria-expanded', recolhido ? 'false' : 'true');
+    }
+  }
+
+  /* 3 tracinhos: recolhe/expande o menu lateral no modo computador.
+     A preferência fica salva no aparelho. */
+  function alternarMenu() {
+    try { localStorage.setItem(KEY_MENU, menuRecolhido() ? '0' : '1'); } catch (e) {}
+    apply(saved());
   }
 
   function markHamburger() {
@@ -131,6 +164,14 @@
   }
 
   function mount() {
+    if (!document.getElementById('gpMenuBtn')) {
+      var menuBtn = document.createElement('button');
+      menuBtn.id = 'gpMenuBtn';
+      menuBtn.type = 'button';
+      menuBtn.textContent = '☰';
+      menuBtn.onclick = alternarMenu;
+      document.body.appendChild(menuBtn);
+    }
     if (!document.getElementById('gpModoBtn')) {
       var top = document.querySelector('.top');
       if (top) {
