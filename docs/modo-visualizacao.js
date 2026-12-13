@@ -1,16 +1,23 @@
 /* GestorPro — alternar modo de visualização do painel (2026-12-13)
    Pedido do Felipe: ver o painel como no "modo computador" do Chrome
    também no aplicativo/celular, ou voltar ao modo celular.
-   v8: no celular, o modo computador usa ESCALA REAL da página inteira
-   (zoom calculado para largura de referência de 980px, igual ao
-   desktop do Chrome) — tudo reduzido proporcionalmente, sem apertar
-   nem cortar. Se o WebView não suportar zoom, cai para o layout
-   compacto v7. Também marca o cliente clicado com destaque forte e
-   persistente (classe .gp-cliente-selecionado no CSS v8).
+   v9 (3ª correção): o WebView do app ignora meta viewport width=1024
+   E zoom CSS (v8 caiu no fallback compacto, texto grande e tabela
+   cortada). Agora a escala é REAL via transform: scale() — o conteúdo
+   é montado numa largura desktop de 980px dentro de um contêiner com
+   rolagem própria e reduzido proporcionalmente até caber na tela,
+   igual ao Chrome. A sidebar (.tabs) fica fora do palco, fixa e
+   escalada à parte, para não rolar junto. Modais/toasts que os outros
+   scripts penduram no <body> continuam fora do palco (tamanho normal,
+   utilizáveis). Também marca o cliente clicado com destaque forte e
+   persistente (classe .gp-cliente-selecionado no CSS).
    Só apresentação: nenhuma lógica de negócio muda. */
 (function () {
   var KEY = 'gpModoVisualizacao';
   var LARGURA_PC = 980; // largura de referência do modo computador
+  var escalaAtual = 1;
+  var larguraAnterior = window.innerWidth;
+  var ro = null;
 
   function saved() {
     try {
@@ -20,23 +27,84 @@
     return window.innerWidth <= 900 ? 'computador' : 'celular';
   }
 
-  function aplicarZoom(modo) {
+  function palco() { return document.getElementById('gpPcScroll'); }
+
+  function ajustarAltura() {
+    var stage = document.getElementById('gpPcStage');
+    var spacer = document.getElementById('gpPcSpacer');
+    if (!stage || !spacer) return;
+    /* A altura visual do conteúdo escalado define até onde rola. */
+    spacer.style.height = Math.ceil(stage.scrollHeight * escalaAtual) + 'px';
+  }
+
+  function montarPalco() {
+    var wrap = document.querySelector('.wrap');
+    if (!wrap || palco()) return;
+    var scroll = document.createElement('div');
+    scroll.id = 'gpPcScroll';
+    var spacer = document.createElement('div');
+    spacer.id = 'gpPcSpacer';
+    var stage = document.createElement('div');
+    stage.id = 'gpPcStage';
+    spacer.appendChild(stage);
+    scroll.appendChild(spacer);
+    /* Sidebar fora do palco: fixa na tela, escalada à parte. */
+    var tabs = wrap.querySelector('.tabs');
+    if (tabs) document.body.appendChild(tabs);
+    wrap.parentNode.insertBefore(scroll, wrap);
+    stage.appendChild(wrap);
+    if (window.ResizeObserver) {
+      ro = new ResizeObserver(ajustarAltura);
+      ro.observe(stage);
+    }
+  }
+
+  function desmontarPalco() {
+    var scroll = palco();
+    var wrap = document.querySelector('.wrap');
+    if (ro) { ro.disconnect(); ro = null; }
+    if (scroll && wrap) {
+      scroll.parentNode.insertBefore(wrap, scroll);
+      scroll.remove();
+    }
+    /* Sidebar volta para dentro do .wrap, na posição original. */
+    var tabs = document.querySelector('body > .tabs');
+    if (tabs && wrap) {
+      var secao = wrap.querySelector('section');
+      if (secao) wrap.insertBefore(tabs, secao);
+      else wrap.appendChild(tabs);
+      tabs.style.transform = '';
+      tabs.style.height = '';
+      tabs.style.bottom = '';
+    }
+  }
+
+  function aplicarEscala(modo) {
     var root = document.documentElement;
     root.style.zoom = '';
-    root.classList.remove('gp-pc-zoom');
-    if (modo !== 'computador') return;
-    var larguraReal = window.innerWidth;
-    if (!larguraReal || larguraReal > 900) return; // já é tela larga
-    var escala = larguraReal / LARGURA_PC;
-    root.style.zoom = String(escala);
-    /* Confere se o zoom pegou: com zoom, a largura de layout cresce
-       para perto dos 980px. Se não crescer, o WebView ignorou o zoom
-       e voltamos ao layout compacto v7 (sem corte). */
-    if (window.innerWidth > larguraReal * 1.4) {
-      root.classList.add('gp-pc-zoom');
-    } else {
-      root.style.zoom = '';
+    var querEscala = modo === 'computador' && window.innerWidth > 0 && window.innerWidth <= 900;
+    root.classList.toggle('gp-pc-zoom', querEscala);
+    root.classList.toggle('gp-pc-scale', querEscala);
+    if (!querEscala) {
+      desmontarPalco();
+      escalaAtual = 1;
+      return;
     }
+    montarPalco();
+    escalaAtual = window.innerWidth / LARGURA_PC;
+    var stage = document.getElementById('gpPcStage');
+    if (stage) stage.style.transform = 'scale(' + escalaAtual + ')';
+    var tabs = document.querySelector('body > .tabs');
+    if (tabs) {
+      tabs.style.transformOrigin = '0 0';
+      tabs.style.transform = 'scale(' + escalaAtual + ')';
+      tabs.style.bottom = 'auto';
+      tabs.style.height = Math.ceil(window.innerHeight / escalaAtual) + 'px';
+    }
+    ajustarAltura();
+    /* Conteúdo carrega com atraso (clientes, dashboard): reajusta. */
+    setTimeout(ajustarAltura, 600);
+    setTimeout(ajustarAltura, 1800);
   }
 
   function apply(modo) {
@@ -45,7 +113,7 @@
     root.classList.toggle('gp-modo-celular', modo !== 'computador');
     var v = document.querySelector('meta[name="viewport"]');
     if (v) v.setAttribute('content', 'width=device-width,initial-scale=1');
-    aplicarZoom(modo);
+    aplicarEscala(modo);
     var btn = document.getElementById('gpModoBtn');
     if (btn) {
       btn.textContent = modo === 'computador' ? '📱 Modo celular' : '🖥️ Modo computador';
@@ -77,6 +145,8 @@
           var novo = atual === 'computador' ? 'celular' : 'computador';
           try { localStorage.setItem(KEY, novo); } catch (e) {}
           apply(novo);
+          var scroll = palco();
+          if (scroll) scroll.scrollTop = 0;
           window.scrollTo(0, 0);
         };
         var refresh = document.getElementById('refresh');
@@ -131,11 +201,28 @@
   } else {
     mount();
   }
-  /* Girar o celular muda a largura: recalcula a escala. */
+  /* Girar o celular muda a largura: recalcula a escala.
+     Mudança só de altura (barra do navegador/teclado) não recalcula,
+     para a página não pular enquanto ele digita. */
   var resizeTimer = null;
   window.addEventListener('resize', function () {
+    if (window.innerWidth === larguraAnterior) {
+      /* Só altura: sidebar acompanha a nova altura da tela. */
+      var tabs = document.querySelector('body > .tabs');
+      if (tabs && escalaAtual < 1) {
+        tabs.style.height = Math.ceil(window.innerHeight / escalaAtual) + 'px';
+      }
+      return;
+    }
+    larguraAnterior = window.innerWidth;
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () { apply(saved()); }, 250);
+  });
+  window.addEventListener('orientationchange', function () {
+    setTimeout(function () {
+      larguraAnterior = window.innerWidth;
+      apply(saved());
+    }, 350);
   });
   // O menu hambúrguer (sidebar-menu-safe.js) monta com atraso; quando
   // ele existir, a barra inferior duplicada some no modo celular.

@@ -835,3 +835,34 @@ html.gp-modo-pc.gp-pc-zoom body #search{width:100%!important;max-width:none!impo
   color:#fff!important;font-size:15.5px!important;
   text-shadow:0 0 12px rgba(103,232,249,.9)!important;
 }
+
+/* ==========================================================================
+   v9 — ESCALA REAL VIA transform (2026-12-13, 3ª correção)
+   O WebView do app ignorou viewport width=1024 e zoom CSS: caiu no
+   compacto v7, texto grande e tabela cortada (print do Felipe, tela
+   Clientes). Agora o JS monta o conteúdo num palco de 980px e reduz
+   com transform: scale() dentro de um contêiner com rolagem própria —
+   igual ao modo computador do Chrome. A sidebar fica fora do palco,
+   fixa e escalada à parte (não rola junto). As medidas desktop da
+   seção v8 (.gp-pc-zoom) continuam valendo dentro do palco.
+   ========================================================================== */
+html.gp-pc-scale,html.gp-pc-scale body{
+  overflow:hidden!important;height:100%!important;max-width:none!important;
+}
+#gpPcScroll{
+  position:fixed;inset:0;z-index:1;
+  overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+}
+#gpPcSpacer{position:relative;width:100%}
+#gpPcStage{
+  position:absolute;top:0;left:0;width:980px;
+  transform-origin:0 0;
+}
+html.gp-pc-scale body .wrap{width:980px!important}
+/* Sidebar fixa acima do contêiner de rolagem, escalada pelo JS. */
+html.gp-pc-scale body > .tabs{z-index:90!important}
+/* Modal de dados do cliente: fora do palco, acima de tudo, e o cartão
+   encolhe para caber na largura do celular. */
+html.gp-pc-scale #clientInfoOverlay{z-index:200!important}
+html.gp-pc-scale #clientInfoCard{max-width:92vw!important;max-height:88vh!important;overflow-y:auto!important}
