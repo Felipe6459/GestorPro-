@@ -131,17 +131,32 @@
      !important, brigando com o menu recolhivel (transparente, 2 colunas,
      recolhido reaparecendo). No modo computador ele e removido e os
      estilos inline da sidebar sao limpos; um observador mantem assim. */
+  /* v15: no celular, SO a barra inferior navega. A sidebar antiga
+     (.tabs) e qualquer overlay/hamburguer antigos ficam fora do fluxo,
+     mesmo se outro script tentar reexibi-los (o sidebar-menu-safe.js
+     forcava display:flex !important inline, vencendo o CSS). */
   function limparMenuAntigo() {
-    if (!document.documentElement.classList.contains('gp-modo-pc')) return;
-    var b = document.getElementById('gpSafeMenuButton');
-    if (b) b.remove();
-    var d = document.getElementById('gpSafeSidebarMenu');
-    if (d) d.remove();
-    document.querySelectorAll('.tabs').forEach(function (t) {
-      t.style.removeProperty('display');
-      t.style.removeProperty('visibility');
-      t.style.removeProperty('opacity');
-    });
+    var root = document.documentElement;
+    ['gpSafeMenuButton','gpSafeSidebarMenu','gpSidebarMenu','gpSidebarOverlay','gpMenuButton']
+      .forEach(function (id) { var el = document.getElementById(id); if (el) el.remove(); });
+    document.querySelectorAll('.gpSafeDrop').forEach(function (el) { el.remove(); });
+    if (root.classList.contains('gp-modo-celular')) {
+      document.querySelectorAll('.tabs').forEach(function (t) {
+        if (t.style.getPropertyValue('display') !== 'none' ||
+            t.style.getPropertyPriority('display') !== 'important') {
+          t.style.setProperty('display', 'none', 'important');
+          t.style.setProperty('visibility', 'hidden', 'important');
+          t.style.setProperty('pointer-events', 'none', 'important');
+        }
+      });
+    } else if (root.classList.contains('gp-modo-pc')) {
+      document.querySelectorAll('.tabs').forEach(function (t) {
+        t.style.removeProperty('display');
+        t.style.removeProperty('visibility');
+        t.style.removeProperty('opacity');
+        t.style.removeProperty('pointer-events');
+      });
+    }
   }
 
   function apply(modo) {
@@ -362,7 +377,7 @@
   }
 
   apply(saved());
-  if(document.body)new MutationObserver(function(){limparMenuAntigo();}).observe(document.body,{childList:true});
+  if(document.body)new MutationObserver(function(){limparMenuAntigo();}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', mount);
   } else {

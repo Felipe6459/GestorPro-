@@ -1,5 +1,5 @@
 /* GestorPro — service worker leve para habilitar instalação PWA sem prender versões antigas. */
-const CACHE = 'gestorpro-pwa-20261111-3';
+const CACHE = 'gestorpro-pwa-20261213-15';
 const APP = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', event => {

@@ -1080,3 +1080,20 @@ html.gp-modo-pc body .tabs{background:#0d0b26!important;opacity:1!important;back
   html.gp-modo-celular body .gpm-kpi,
   html.gp-modo-celular body .card{width:100%!important;box-sizing:border-box}
 }
+
+/* ==========================================================================
+   v15 — UM MENU SO NO CELULAR (2026-12-13)
+   So a barra inferior rolavel navega. Sidebar antiga e overlays antigos
+   fora do fluxo em qualquer largura (o JS tambem forca inline, porque
+   script antigo forcava display:flex !important na .tabs).
+   ========================================================================== */
+html.gp-modo-celular body .tabs,
+html.gp-modo-celular body #gpSafeMenuButton,
+html.gp-modo-celular body #gpSafeSidebarMenu,
+html.gp-modo-celular body .gpSafeDrop,
+html.gp-modo-celular body #gpSidebarMenu,
+html.gp-modo-celular body #gpSidebarOverlay,
+html.gp-modo-celular body #gpMenuButton,
+html.gp-modo-celular #gpMenuBtn{
+  display:none!important;visibility:hidden!important;pointer-events:none!important;
+}
