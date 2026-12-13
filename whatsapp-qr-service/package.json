@@ -1,0 +1,1 @@
+{"dependencies":{"@whiskeysockets/baileys":"^6.7.0","qrcode":"^1.5.4"},"description":"Serviço de conexão WhatsApp por QR code para o GestorPro","engines":{"node":">=18"},"main":"index.js","name":"gestorpro-whatsapp-qr-service","private":true,"scripts":{"start":"node index.js"},"version":"1.0.0"}
