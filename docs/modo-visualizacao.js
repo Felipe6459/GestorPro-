@@ -125,6 +125,25 @@
     setTimeout(ajustarAltura, 1800);
   }
 
+
+  /* v12: um menu so. O menu antigo (sidebar-menu-safe.js) montava um
+     overlay "Menu principal" e forcava .tabs visivel com estilo inline
+     !important, brigando com o menu recolhivel (transparente, 2 colunas,
+     recolhido reaparecendo). No modo computador ele e removido e os
+     estilos inline da sidebar sao limpos; um observador mantem assim. */
+  function limparMenuAntigo() {
+    if (!document.documentElement.classList.contains('gp-modo-pc')) return;
+    var b = document.getElementById('gpSafeMenuButton');
+    if (b) b.remove();
+    var d = document.getElementById('gpSafeSidebarMenu');
+    if (d) d.remove();
+    document.querySelectorAll('.tabs').forEach(function (t) {
+      t.style.removeProperty('display');
+      t.style.removeProperty('visibility');
+      t.style.removeProperty('opacity');
+    });
+  }
+
   function apply(modo) {
     var root = document.documentElement;
     root.classList.toggle('gp-modo-pc', modo === 'computador');
@@ -133,6 +152,7 @@
     var v = document.querySelector('meta[name="viewport"]');
     if (v) v.setAttribute('content', 'width=device-width,initial-scale=1');
     aplicarEscala(modo);
+    limparMenuAntigo();
     var btn = document.getElementById('gpModoBtn');
     if (btn) {
       btn.textContent = modo === 'computador' ? '📱 Modo celular' : '🖥️ Modo computador';
@@ -237,6 +257,7 @@
   }
 
   apply(saved());
+  if(document.body)new MutationObserver(function(){limparMenuAntigo();}).observe(document.body,{childList:true});
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', mount);
   } else {

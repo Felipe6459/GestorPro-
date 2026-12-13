@@ -934,3 +934,43 @@ html.gp-modo-pc #gpMenuBtn{
   font-size:16px!important;border-radius:10px!important;
   box-shadow:0 6px 16px rgba(0,0,10,.55)!important;
 }
+
+/* ==========================================================================
+   v12 — UM MENU SO NO MODO COMPUTADOR (2026-12-13, prints 16:15)
+   Dois sistemas brigavam: o recolhivel novo e o overlay antigo
+   "Menu principal" (sidebar-menu-safe.js), que ainda forcava a sidebar
+   visivel com inline !important. Resultado: menu transparente em
+   2 colunas sobre o conteudo, overlay gigante, sidebar cortada.
+   Agora: expandido = sidebar opaca 1 coluna; recolhido = some;
+   overlay antigo nunca aparece no modo computador; botao discreto.
+   ========================================================================== */
+html.gp-modo-pc body #gpSafeMenuButton,
+html.gp-modo-pc body #gpSafeSidebarMenu,
+html.gp-modo-pc body .gpSafeDrop{
+  display:none!important;visibility:hidden!important;pointer-events:none!important;
+}
+html.gp-modo-pc body .tabs,
+html.gp-modo-pc body > .tabs{
+  display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;
+  align-items:stretch!important;visibility:visible!important;opacity:1!important;
+  position:fixed!important;left:0!important;right:auto!important;top:0!important;
+  margin:0!important;background:#0d0b26!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  border-radius:0!important;overflow-y:auto!important;overflow-x:hidden!important;
+  z-index:90!important;
+}
+html.gp-modo-pc.gp-pc-scale body > .tabs{width:258px!important}
+html.gp-modo-pc body .tabs button{
+  flex:none!important;width:100%!important;max-width:100%!important;
+  flex-direction:row!important;justify-content:flex-start!important;
+  text-align:left!important;white-space:normal!important;
+}
+html.gp-modo-pc.gp-menu-recolhido body .tabs,
+html.gp-modo-pc.gp-menu-recolhido body > .tabs{
+  display:none!important;visibility:hidden!important;pointer-events:none!important;
+}
+html.gp-modo-pc #gpMenuBtn{
+  width:34px!important;height:34px!important;min-width:34px!important;
+  max-width:34px!important;top:8px!important;left:8px!important;
+  font-size:16px!important;border-radius:10px!important;z-index:300!important;
+}
