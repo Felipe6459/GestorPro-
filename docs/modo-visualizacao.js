@@ -31,8 +31,8 @@
          inferior e botao de voltar dentro do palco). Reseta UMA vez
          para celular nesta versao; depois a escolha dele vale. */
       if (window.innerWidth > 0 && window.innerWidth <= 900 &&
-          localStorage.getItem('gpModoResetV16') !== '1') {
-        localStorage.setItem('gpModoResetV16', '1');
+          localStorage.getItem('gpModoResetV17') !== '1') {
+        localStorage.setItem('gpModoResetV17', '1');
         localStorage.setItem(KEY, 'celular');
       }
       var m = localStorage.getItem(KEY);
@@ -173,11 +173,12 @@
         }
       });
     } else if (root.classList.contains('gp-modo-pc')) {
+      /* v17: so limpa se houver estilo inline escondendo; limpar a
+         cada mutacao brigava com outros scripts e piscava a sidebar. */
       document.querySelectorAll('.tabs').forEach(function (t) {
-        t.style.removeProperty('display');
-        t.style.removeProperty('visibility');
-        t.style.removeProperty('opacity');
-        t.style.removeProperty('pointer-events');
+        if (t.style.getPropertyValue('display') === 'none') t.style.removeProperty('display');
+        if (t.style.getPropertyValue('visibility') === 'hidden') t.style.removeProperty('visibility');
+        if (t.style.getPropertyValue('pointer-events') === 'none') t.style.removeProperty('pointer-events');
       });
     }
   }
@@ -193,7 +194,7 @@
     limparMenuAntigo();
     var btn = document.getElementById('gpModoBtn');
     if (btn) {
-      btn.textContent = modo === 'computador' ? '📱 Modo celular' : '🖥️ Modo computador';
+      btn.textContent = modo === 'computador' ? '📱 Celular' : '🖥️ Computador';
       btn.title = modo === 'computador'
         ? 'Voltar para a visualização de celular'
         : 'Ver o painel como no computador (página reduzida, igual ao Chrome)';
@@ -269,8 +270,9 @@
       nav = document.createElement('nav');
       nav.id = 'gpBottomNav';
       document.body.appendChild(nav);
-      setInterval(function () { montarBarraInferior(); sincronizarNav(); }, 900);
+      assinaturaNav = '';
     }
+    if (nav.parentNode !== document.body) document.body.appendChild(nav);
     var abas = Array.prototype.slice.call(document.querySelectorAll('.tabs button'))
       .filter(function (b) { return b.textContent.trim(); });
     var assinatura = abas.map(function (b) { return b.textContent.trim(); }).join('|');
@@ -294,7 +296,11 @@
     nav.querySelectorAll('button').forEach(function (btn) {
       var on = btn._aba && btn._aba.classList.contains('active');
       btn.classList.toggle('ativa', !!on);
-      if (on) btn.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+      if (on && nav._ativo !== btn) {
+        nav._ativo = btn;
+        /* rola so a barra, nunca a pagina (scrollIntoView pulava a tela) */
+        nav.scrollLeft = Math.max(0, btn.offsetLeft - (nav.clientWidth - btn.clientWidth) / 2);
+      }
     });
   }
   function montarHero() {
@@ -335,8 +341,8 @@
       document.body.appendChild(menuBtn);
     }
     if (!document.getElementById('gpModoBtn')) {
-      /* v16: botao FORA do palco, fixo na tela — sempre visivel e
-         alcancavel para voltar ao modo celular. */
+      /* v17: botao pequeno no topo, ao lado de Atualizar/Sair —
+         nada flutuando sobre o conteudo nem sobre o Cobrar agora. */
       if (document.body) {
         var btn = document.createElement('button');
         btn.id = 'gpModoBtn';
@@ -353,7 +359,8 @@
           if (scroll) scroll.scrollTop = 0;
           window.scrollTo(0, 0);
         };
-        document.body.appendChild(btn);
+        var topo = document.querySelector('.top > div:last-child') || document.querySelector('.top');
+        if (topo) topo.appendChild(btn); else document.body.appendChild(btn);
       }
     }
     montarBarraInferior();
@@ -397,7 +404,28 @@
   }
 
   apply(saved());
-  if(document.body)new MutationObserver(function(){limparMenuAntigo();}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
+  /* v17: observador com debounce e sem reagir as proprias mudancas;
+     antes ele disparava a cada style/class e brigava com o script
+     do menu antigo, fazendo a sidebar aparecer/sumir sozinha. */
+  var obsTimer = null;
+  function agendarLimpeza() {
+    if (obsTimer) return;
+    obsTimer = setTimeout(function () { obsTimer = null; limparMenuAntigo(); }, 300);
+  }
+  if (document.body) new MutationObserver(function (muts) {
+    for (var i = 0; i < muts.length; i++) {
+      var t = muts[i].target;
+      if (t && t.id !== 'gpBottomNav' && t.id !== 'gpModoBtn') { agendarLimpeza(); return; }
+    }
+  }).observe(document.body, { childList: true, subtree: true });
+  /* Vigia da barra inferior: se sumir ou ficar sem itens, remonta. */
+  setInterval(function () {
+    if (document.documentElement.classList.contains('gp-modo-celular')) {
+      var nav = document.getElementById('gpBottomNav');
+      if (!nav || !nav.children.length) { assinaturaNav = ''; montarBarraInferior(); }
+      else { montarBarraInferior(); sincronizarNav(); }
+    }
+  }, 1000);
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', mount);
   } else {
