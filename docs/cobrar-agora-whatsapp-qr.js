@@ -76,8 +76,9 @@ function posicionar(){
  }else if(!card.isConnected){
   return false; /* Dashboard ainda carregando: espera, sem criar outro */
  }
- const abaWa=$('whatsapp');
- if(abaWa&&box.parentElement!==abaWa)abaWa.appendChild(box);
+ let abaWa=document.querySelector('section#whatsapp');
+ if(!abaWa){abaWa=document.createElement('section');abaWa.id='whatsapp';abaWa.className='view';const w=document.querySelector('.wrap');if(w)w.appendChild(abaWa)}
+ if(box.parentElement!==abaWa)abaWa.appendChild(box);
  return true;
 }
 function agendarPosicao(){

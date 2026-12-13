@@ -1184,3 +1184,26 @@ html.gp-modo-pc #gpBottomNav{display:none!important}
   vertical-align:middle!important;white-space:nowrap!important;
 }
 html.gp-modo-pc #gpModoBtn{bottom:auto!important}
+
+/* ==========================================================================
+   v18 — CELULAR 100% EM QUALQUER LARGURA (2026-12-13, print Mapa)
+   O reset de padding do .wrap so existia dentro de @media(max-width:900px);
+   com viewport maior (Chrome "site para computador"/preview), o padding-left
+   de 292px da sidebar ficava e o conteudo espremia na direita com vao preto
+   a esquerda. Agora o modo celular reseta em qualquer largura, em todas
+   as telas (Dashboard, Mapa, Clientes...).
+   ========================================================================== */
+html.gp-modo-celular body .wrap{
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  margin:0!important;padding:14px 14px 118px!important;
+  transform:none!important;zoom:1!important;box-sizing:border-box!important;
+}
+html.gp-modo-celular body .top,
+html.gp-modo-celular body section.view,
+html.gp-modo-celular body .panel{
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  margin-left:0!important;margin-right:0!important;box-sizing:border-box!important;
+}
+html.gp-modo-celular body section.view img,
+html.gp-modo-celular body section.view svg,
+html.gp-modo-celular body section.view table{max-width:100%!important}

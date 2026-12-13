@@ -241,19 +241,19 @@
   }
   var ICONES = [
     [/dashboard|inicio/, '\u{1F3E0}', 'Dashboard'],
+    [/mapa/, '\u{1F5FA}\uFE0F', 'Mapa'],
+    [/automa/, '\u{1F916}', 'Automação'],
+    [/whatsapp/, '\u{1F4AC}', 'WhatsApp'],
     [/cliente/, '\u{1F465}', 'Clientes'],
     [/aplicativo|mac/, '\u{1F4F1}', 'Aplicativos'],
     [/servidor|categoria/, '\u{1F5C4}\uFE0F', 'Categorias'],
     [/financeiro/, '\u{1F4B0}', 'Financeiro'],
-    [/whatsapp/, '\u{1F4AC}', 'WhatsApp'],
     [/asaas/, '\u{1F4B3}', 'Asaas'],
-    [/automa/, '\u{1F916}', 'Automação'],
     [/suporte|ajuda/, '\u{1F198}', 'Ajuda'],
     [/notifica/, '\u{1F514}', 'Avisos'],
     [/assinatura|plano/, '\u{1F4CB}', 'Assinatura'],
     [/vendedor|revenda|credito|equipe/, '\u{1F91D}', 'Revenda'],
     [/configura/, '\u2699\uFE0F', 'Config.'],
-    [/mapa/, '\u{1F5FA}\uFE0F', 'Mapa'],
     [/site|cineplay/, '\u{1F310}', 'Site']
   ];
   function rotuloIcone(texto) {
@@ -275,8 +275,25 @@
     if (nav.parentNode !== document.body) document.body.appendChild(nav);
     var abas = Array.prototype.slice.call(document.querySelectorAll('.tabs button'))
       .filter(function (b) { return b.textContent.trim(); });
-    var assinatura = abas.map(function (b) { return b.textContent.trim(); }).join('|');
-    if (assinatura === assinaturaNav) return;
+    /* v18: sem duplicados — mesma aba (data-v) ou mesmo rotulo so entra
+       uma vez ("Mapa de Clientes"/"Automacao Clientes" viravam
+       "Clientes" repetido). */
+    var vistos = {};
+    abas = abas.filter(function (b) {
+      var chave = (b.getAttribute('data-v') || '') + '|' +
+        rotuloIcone(b.textContent.trim()).rotulo.toLowerCase();
+      var rotulo = rotuloIcone(b.textContent.trim()).rotulo.toLowerCase();
+      if (vistos[chave] || vistos['rotulo:' + rotulo]) return false;
+      vistos[chave] = 1; vistos['rotulo:' + rotulo] = 1;
+      return true;
+    });
+    var temWhatsApp = abas.some(function (b) {
+      return b.getAttribute('data-v') === 'whatsapp' ||
+        /whatsapp/i.test(b.textContent);
+    });
+    var assinatura = abas.map(function (b) { return b.textContent.trim(); }).join('|') +
+      (temWhatsApp ? '' : '|+whatsapp');
+    if (assinatura === assinaturaNav && nav.children.length) return;
     assinaturaNav = assinatura;
     nav.innerHTML = '';
     abas.forEach(function (aba) {
@@ -288,13 +305,49 @@
       btn._aba = aba;
       nav.appendChild(btn);
     });
+    if (!temWhatsApp) {
+      /* v18: a aba WhatsApp some das .tabs no aparelho do Felipe
+         (outro script a remove), entao a barra ganha o item direto:
+         abre a secao do QR code (section#whatsapp). */
+      var btnWa = document.createElement('button');
+      btnWa.type = 'button';
+      btnWa.innerHTML = '<span class="gp-nav-icone">\u{1F4AC}</span><span>WhatsApp</span>';
+      btnWa._sintetico = 'whatsapp';
+      btnWa.onclick = function () { abrirWhatsAppQr(); };
+      var ref = null;
+      nav.querySelectorAll('button').forEach(function (b) {
+        if (!ref && /Assinatura|Ajuda|Avisos/.test(b.textContent)) ref = b;
+      });
+      if (ref) nav.insertBefore(btnWa, ref); else nav.appendChild(btnWa);
+    }
     sincronizarNav();
+  }
+  function abrirWhatsAppQr() {
+    var secao = document.querySelector('section#whatsapp');
+    if (!secao) {
+      secao = document.createElement('section');
+      secao.id = 'whatsapp';
+      secao.className = 'view';
+      var wrap = document.querySelector('.wrap');
+      if (wrap) wrap.appendChild(secao); else document.body.appendChild(secao);
+    }
+    document.querySelectorAll('section.view').forEach(function (v) {
+      v.classList.toggle('active', v === secao);
+    });
+    document.querySelectorAll('.tabs button').forEach(function (b) {
+      b.classList.remove('active');
+    });
+    window.scrollTo(0, 0);
+    setTimeout(sincronizarNav, 60);
   }
   function sincronizarNav() {
     var nav = document.getElementById('gpBottomNav');
     if (!nav) return;
     nav.querySelectorAll('button').forEach(function (btn) {
-      var on = btn._aba && btn._aba.classList.contains('active');
+      var on = btn._aba
+        ? btn._aba.classList.contains('active')
+        : (btn._sintetico === 'whatsapp' &&
+           document.querySelector('section#whatsapp.active'));
       btn.classList.toggle('ativa', !!on);
       if (on && nav._ativo !== btn) {
         nav._ativo = btn;
