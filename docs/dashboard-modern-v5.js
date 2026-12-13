@@ -40,6 +40,9 @@ function style(){
 #gpDashboardModern .gpd-form input{width:100%;box-sizing:border-box;padding:11px;border-radius:11px;border:1px solid #322c40;background:#0d0b14;color:#fff}
 #gpDashboardModern .gpd-form button{padding:12px 18px;border-radius:11px;border:0;font-weight:800;cursor:pointer;background:linear-gradient(90deg,#8b5cf6,#06b6d4);color:#fff;white-space:nowrap}
 #gpDashboardModern .gpd-msg{font-size:12px;margin-top:9px;color:#8e8998}
+#gpDespesaCard{border-color:#7c3aed;box-shadow:0 0 0 1px rgba(139,92,246,.35),0 10px 28px rgba(0,0,0,.35)}
+#gpDespesaCard .gpd-title{font-size:16px}
+#gpDashboardModern .gpd-msg.ok{color:#34d399;font-weight:700}
 #gpRelatorios{margin-top:16px}
 #gpRelatorios .gpr-title{font-size:16px;font-weight:800;margin:6px 0 12px}
 #gpRelatorios .gpr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
@@ -106,7 +109,9 @@ async function data(){
  return{total:clients.length,ativos:ativos.length,vencendo7:vencendo7.length,vencidos:vencidos.length,fatMes,fatAnt,temAnt,ult7,totalAno,renovMes,novosMes,previsao,meses,dias7,porPlano,proximos,ano}
 }
 function build(){
- const dash=$('dash');if(!dash||built)return built;
+ const dash=$('dash');if(!dash)return false;
+ if(built&&$('gpDashboardModern')&&$('gpDespesaCard')){document.querySelectorAll('#gpDespesaCard').forEach((x,i)=>{if(i)x.remove()});return true}
+ built=false;
  document.querySelectorAll('#gpCreditChart,#gpSalesGrowth,#gpHero').forEach(x=>x.style.display='none');
  let root=$('gpDashboardModern');
  if(!root){root=document.createElement('div');root.id='gpDashboardModern';dash.prepend(root)}
@@ -126,21 +131,22 @@ function build(){
  <div class="gpd-card gpd-section"><div class="gpd-title" id="gpdGrowthTitle">Crescimento</div><div class="gpd-desc">Faturamento por mês</div><div class="gpd-chart" id="gpdGrowth"></div></div>
  <div class="gpd-card gpd-section"><div class="gpd-title">Faturamento — últimos 7 dias</div><div class="gpd-desc" id="gpd7Desc"></div><div class="gpd-chart" id="gpd7"></div></div>
  <div id="gpSlotCobrar"></div>
- <div class="gpd-card gpd-section"><div class="gpd-title">Clientes por plano</div><div id="gpdPlanos" style="margin-top:8px"></div></div>
- <div class="gpd-card gpd-section"><div class="gpd-title">Cadastrar despesa</div><div class="gpd-desc">Registro rápido — a lista completa fica no Financeiro.</div>
+ <div class="gpd-card gpd-section" id="gpDespesaCard"><div class="gpd-title">💸 Cadastrar despesa</div><div class="gpd-desc">Cadastre a despesa aqui na Dashboard. A lista de despesas cadastradas fica na aba Financeiro.</div>
   <form class="gpd-form" id="gpdExpenseForm">
    <div><label>Descrição *</label><input id="gpdExpDesc" required placeholder="Ex.: Internet"></div>
    <div><label>Valor *</label><input id="gpdExpAmount" type="number" step="0.01" min="0" required placeholder="0,00"></div>
    <div><label>Data</label><input id="gpdExpDate" type="date"></div>
    <button type="submit">Salvar despesa</button>
-  </form><div class="gpd-msg" id="gpdExpMsg"></div></div>`;
+  </form><div class="gpd-msg" id="gpdExpMsg"></div></div>
+ <div class="gpd-card gpd-section"><div class="gpd-title">Clientes por plano</div><div id="gpdPlanos" style="margin-top:8px"></div></div>
+`;
  $('gpdExpDate').value=new Date().toISOString().slice(0,10);
  $('gpdExpenseForm').onsubmit=async e=>{
-  e.preventDefault();const msg=$('gpdExpMsg');msg.textContent='Salvando…';
+  e.preventDefault();const msg=$('gpdExpMsg');msg.className='gpd-msg';msg.textContent='Salvando…';
   const r=await sb.from('expenses').insert({description:$('gpdExpDesc').value.trim(),amount:Number($('gpdExpAmount').value||0),category:'Outros',incurred_at:$('gpdExpDate').value||new Date().toISOString().slice(0,10),organization_id:org});
   if(r.error){msg.textContent='Não foi possível salvar: '+r.error.message;return}
   e.target.reset();$('gpdExpDate').value=new Date().toISOString().slice(0,10);
-  msg.textContent='✅ Despesa salva. Veja a lista no Financeiro.';
+  msg.className='gpd-msg ok';msg.textContent='✅ Despesa salva! Veja no Financeiro.';
   paint(await data());
  };
  /* Relatórios dentro do Financeiro: recebe o que saiu da Dashboard. */
@@ -216,8 +222,17 @@ function paint(d){
  $('dash')?.classList.add('gp-modern-ready');
 }
 window.addEventListener('gp:finance',e=>{const f=e.detail||{};document.querySelectorAll('[data-gp-fin]').forEach(el=>{const v=money(f[el.dataset.gpFin]);if(el.textContent!==v)el.textContent=v})});
+let vigia=0;
+function vigiar(){
+ if(vigia)return;
+ const checar=async()=>{if(org&&(!$('gpDashboardModern')||!$('gpDespesaCard')))paint(await data())};
+ vigia=setInterval(checar,3000);
+ new MutationObserver(()=>{if(org&&!$('gpDespesaCard'))setTimeout(checar,300)}).observe(document.body,{childList:true,subtree:true});
+}
 async function boot(){
- style();org=await getOrg();if(!org)return;paint(await data());
+ style();
+ for(let i=0;i<10&&!org;i++){org=await getOrg();if(!org)await new Promise(r=>setTimeout(r,1500))}
+ if(!org)return;paint(await data());vigiar();
  clearInterval(timer);timer=setInterval(async()=>paint(await data()),60000);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,1400));else setTimeout(boot,1400);
