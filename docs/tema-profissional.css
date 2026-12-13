@@ -1052,3 +1052,31 @@ html.gp-modo-pc #gpMenuBtn{
 /* Modo computador: barra inferior nunca aparece; sidebar opaca 1 coluna */
 html.gp-modo-pc #gpBottomNav,html.gp-modo-pc #gpMaisFolha{display:none!important}
 html.gp-modo-pc body .tabs{background:#0d0b26!important;opacity:1!important;backdrop-filter:none!important}
+
+/* ==========================================================================
+   v14 — BARRA INFERIOR COM TODOS OS ITENS (rolavel) + cards empilhados
+   ========================================================================== */
+@media (max-width:900px){
+  html.gp-modo-celular #gpBottomNav{
+    overflow-x:auto!important;overflow-y:hidden!important;
+    -webkit-overflow-scrolling:touch;scrollbar-width:none;
+    justify-content:flex-start!important;
+  }
+  html.gp-modo-celular #gpBottomNav::-webkit-scrollbar{display:none}
+  html.gp-modo-celular #gpBottomNav button{
+    flex:0 0 74px!important;min-width:74px;min-height:56px;
+  }
+  html.gp-modo-celular #gpBottomNav button.ativa{
+    color:#052e16!important;
+    background:linear-gradient(160deg,#22c55e,#06b6d4)!important;
+    box-shadow:0 0 18px rgba(34,197,94,.55);
+  }
+  html.gp-modo-celular #gpMaisFolha{display:none!important}
+  /* Dashboard: cards empilhados em largura total, um por linha */
+  html.gp-modo-celular body .cards,
+  html.gp-modo-celular body .gpm-kpis{
+    display:grid!important;grid-template-columns:1fr!important;gap:12px!important;
+  }
+  html.gp-modo-celular body .gpm-kpi,
+  html.gp-modo-celular body .card{width:100%!important;box-sizing:border-box}
+}

@@ -184,11 +184,13 @@
   }
 
 
-  /* ===== v13: estrutura tipo app (pedido do Felipe, 2026-12-13) =====
-     Barra inferior fixa no modo celular: Inicio, Clientes, Financeiro,
-     Planos, Mais. "Mais" abre folha opaca com as demais opcoes reais
-     do painel. Os botoes apenas clicam nas abas existentes (.tabs),
-     nenhuma logica muda. Dashboard ganha saudacao + atalhos. */
+  /* ===== v14: barra inferior com TODOS os itens, rolavel =====
+     Pedido do Felipe (video do concorrente): barra inferior fixa com
+     todos os itens, rolando para o lado com o dedo, icone + nome,
+     ativo em verde/neon. Sem "Mais" escondendo itens e sem menu
+     lateral sobre o conteudo no celular. Os itens sao as abas reais
+     (.tabs button), incluindo as injetadas depois pelos outros
+     scripts; clicar apenas clica na aba existente. */
   function acharAba(alvo) {
     var botoes = document.querySelectorAll('.tabs button');
     for (var i = 0; i < botoes.length; i++) {
@@ -198,93 +200,63 @@
     }
     return null;
   }
-  var NAV = [
-    { id: 'inicio', icone: '🏠', rotulo: 'Início', v: 'dash' },
-    { id: 'clientes', icone: '👥', rotulo: 'Clientes', v: 'clients' },
-    { id: 'financeiro', icone: '💰', rotulo: 'Financeiro', v: 'finance' },
-    { id: 'planos', icone: '💳', rotulo: 'Planos', texto: 'minha assinatura' },
-    { id: 'mais', icone: '☰', rotulo: 'Mais' }
+  var ICONES = [
+    [/dashboard|inicio/, '\u{1F3E0}', 'Dashboard'],
+    [/cliente/, '\u{1F465}', 'Clientes'],
+    [/aplicativo|mac/, '\u{1F4F1}', 'Aplicativos'],
+    [/servidor|categoria/, '\u{1F5C4}\uFE0F', 'Categorias'],
+    [/financeiro/, '\u{1F4B0}', 'Financeiro'],
+    [/whatsapp/, '\u{1F4AC}', 'WhatsApp'],
+    [/asaas/, '\u{1F4B3}', 'Asaas'],
+    [/automa/, '\u{1F916}', 'Automação'],
+    [/suporte|ajuda/, '\u{1F198}', 'Ajuda'],
+    [/notifica/, '\u{1F514}', 'Avisos'],
+    [/assinatura|plano/, '\u{1F4CB}', 'Assinatura'],
+    [/vendedor|revenda|credito|equipe/, '\u{1F91D}', 'Revenda'],
+    [/configura/, '\u2699\uFE0F', 'Config.'],
+    [/mapa/, '\u{1F5FA}\uFE0F', 'Mapa'],
+    [/site|cineplay/, '\u{1F310}', 'Site']
   ];
-  function fecharMais() {
-    var f = document.getElementById('gpMaisFolha');
-    if (f) f.classList.remove('aberta');
+  function rotuloIcone(texto) {
+    var t = texto.toLowerCase();
+    for (var i = 0; i < ICONES.length; i++) {
+      if (ICONES[i][0].test(t)) return { icone: ICONES[i][1], rotulo: ICONES[i][2] };
+    }
+    return { icone: '\u25AA\uFE0F', rotulo: texto.replace(/^[^A-Za-zÀ-ú]+/, '').trim().slice(0, 12) };
   }
-  function abrirMais() {
-    var folha = document.getElementById('gpMaisFolha');
-    if (!folha) return;
-    var lista = folha.querySelector('.gp-mais-lista');
-    lista.innerHTML = '';
-    var principais = ['dash', 'clients', 'finance'];
-    document.querySelectorAll('.tabs button').forEach(function (b) {
-      var v = b.getAttribute('data-v');
-      if (v && principais.indexOf(v) >= 0) return;
-      if (b.textContent.toLowerCase().indexOf('minha assinatura') >= 0) return;
-      if (b.offsetParent === null && b.style.display === 'none') return;
-      var item = document.createElement('button');
-      item.type = 'button';
-      item.className = 'gp-mais-item';
-      item.textContent = b.textContent.trim();
-      item.onclick = function () { fecharMais(); b.click(); window.scrollTo(0, 0); };
-      lista.appendChild(item);
-    });
-    /* Atalhos de organizacao: WhatsApp QR e Cobrar agora ficam no Dashboard */
-    var atalho = document.createElement('button');
-    atalho.type = 'button';
-    atalho.className = 'gp-mais-item';
-    atalho.textContent = '📱 WhatsApp e cobrança automática';
-    atalho.onclick = function () {
-      fecharMais();
-      var dash = acharAba({ v: 'dash' }); if (dash) dash.click();
-      setTimeout(function () {
-        var qr = document.getElementById('gpWhatsappQr');
-        if (qr) qr.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 350);
-    };
-    lista.appendChild(atalho);
-    folha.classList.add('aberta');
-  }
+  var assinaturaNav = '';
   function montarBarraInferior() {
-    if (document.getElementById('gpBottomNav')) return;
-    var nav = document.createElement('nav');
-    nav.id = 'gpBottomNav';
-    NAV.forEach(function (item) {
+    var nav = document.getElementById('gpBottomNav');
+    if (!nav) {
+      nav = document.createElement('nav');
+      nav.id = 'gpBottomNav';
+      document.body.appendChild(nav);
+      setInterval(function () { montarBarraInferior(); sincronizarNav(); }, 900);
+    }
+    var abas = Array.prototype.slice.call(document.querySelectorAll('.tabs button'))
+      .filter(function (b) { return b.textContent.trim(); });
+    var assinatura = abas.map(function (b) { return b.textContent.trim(); }).join('|');
+    if (assinatura === assinaturaNav) return;
+    assinaturaNav = assinatura;
+    nav.innerHTML = '';
+    abas.forEach(function (aba) {
+      var info = rotuloIcone(aba.textContent.trim());
       var btn = document.createElement('button');
       btn.type = 'button';
-      btn.dataset.nav = item.id;
-      btn.innerHTML = '<span class="gp-nav-icone">' + item.icone + '</span><span>' + item.rotulo + '</span>';
-      btn.onclick = function () {
-        if (item.id === 'mais') { abrirMais(); return; }
-        fecharMais();
-        var aba = acharAba(item);
-        if (aba) { aba.click(); window.scrollTo(0, 0); }
-        else if (item.id === 'planos') abrirMais();
-      };
+      btn.innerHTML = '<span class="gp-nav-icone">' + info.icone + '</span><span>' + info.rotulo + '</span>';
+      btn.onclick = function () { aba.click(); window.scrollTo(0, 0); setTimeout(sincronizarNav, 60); };
+      btn._aba = aba;
       nav.appendChild(btn);
     });
-    document.body.appendChild(nav);
-    var folha = document.createElement('div');
-    folha.id = 'gpMaisFolha';
-    folha.innerHTML = '<div class="gp-mais-fundo"></div><div class="gp-mais-caixa">' +
-      '<div class="gp-mais-topo"><b>Mais opções</b><button type="button" class="gp-mais-fechar">✕</button></div>' +
-      '<div class="gp-mais-lista"></div></div>';
-    folha.querySelector('.gp-mais-fundo').onclick = fecharMais;
-    folha.querySelector('.gp-mais-fechar').onclick = fecharMais;
-    document.body.appendChild(folha);
-    setInterval(sincronizarNav, 800);
+    sincronizarNav();
   }
   function sincronizarNav() {
     var nav = document.getElementById('gpBottomNav');
     if (!nav) return;
-    var ativa = document.querySelector('.tabs button.active');
-    var v = ativa ? ativa.getAttribute('data-v') : null;
-    var texto = ativa ? ativa.textContent.toLowerCase() : '';
     nav.querySelectorAll('button').forEach(function (btn) {
-      var id = btn.dataset.nav;
-      var on = (id === 'inicio' && v === 'dash') ||
-        (id === 'clientes' && v === 'clients') ||
-        (id === 'financeiro' && v === 'finance') ||
-        (id === 'planos' && texto.indexOf('minha assinatura') >= 0);
+      var on = btn._aba && btn._aba.classList.contains('active');
       btn.classList.toggle('ativa', !!on);
+      if (on) btn.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
     });
   }
   function montarHero() {
@@ -293,12 +265,12 @@
     var hero = document.createElement('div');
     hero.id = 'gpHero';
     var hoje = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
-    hero.innerHTML = '<div class="gp-hero-ola">Olá! 👋</div>' +
-      '<div class="gp-hero-data">' + hoje + ' · acompanhe seu negócio em um só lugar</div>' +
+    hero.innerHTML = '<div class="gp-hero-ola">Olá, Felipe \u{1F44B}</div>' +
+      '<div class="gp-hero-data">' + hoje + ' \u00B7 acompanhe seu negócio em um só lugar</div>' +
       '<div class="gp-hero-atalhos">' +
-      '<button type="button" data-atalho="cobrar">💰 Cobrar agora</button>' +
-      '<button type="button" data-atalho="clientes">👥 Clientes</button>' +
-      '<button type="button" data-atalho="financeiro">📊 Financeiro</button></div>';
+      '<button type="button" data-atalho="cobrar">\u{1F4B0} Cobrar agora</button>' +
+      '<button type="button" data-atalho="clientes">\u{1F465} Clientes</button>' +
+      '<button type="button" data-atalho="financeiro">\u{1F4CA} Financeiro</button></div>';
     hero.querySelectorAll('[data-atalho]').forEach(function (btn) {
       btn.onclick = function () {
         var a = btn.dataset.atalho;
