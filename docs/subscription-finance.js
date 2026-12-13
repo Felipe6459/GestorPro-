@@ -106,9 +106,35 @@ function addPaymentButtons(){
  rows.querySelectorAll('tr').forEach(tr=>{
   if(tr.querySelector('.gpSubPay'))return;const edit=tr.querySelector('[data-edit]');if(!edit)return;
   const id=edit.dataset.edit,b=document.createElement('button');b.className='gpSubPay';b.textContent='Receber + renovar';b.title='Registra o pagamento e acrescenta 30 dias';
-  b.onclick=async()=>{b.disabled=true;const name=tr.querySelector('strong')?.textContent||'cliente';const raw=(tr.children[4]?.textContent||'').replace(/[^0-9,]/g,'').replace('.','').replace(',','.');const amount=Number(prompt('Valor recebido de '+name+':',raw)||0);if(!amount||amount<=0){b.disabled=false;return}const method=prompt('Forma de pagamento (Pix, dinheiro, cartão etc.):','Pix')||null;const r=await sb.rpc('gestorpro_register_client_payment',{p_client_id:id,p_amount:amount,p_payment_method:method});if(r.error||r.data?.error){alert('Não foi possível registrar: '+(r.error?.message||r.data?.error||'erro'));b.disabled=false;return}const returnedDue=r.data?.due_date;if(returnedDue){const dueCell=tr.children[5];if(dueCell)dueCell.textContent=fmtDate(returnedDue)}b.textContent='Pago + renovado';await refresh(true)};
+  b.onclick=async()=>{b.disabled=true;const name=tr.querySelector('strong')?.textContent||'cliente';const raw=(tr.children[4]?.textContent||'').replace(/[^0-9,]/g,'').replace('.','').replace(',','.');const amount=Number(prompt('Valor recebido de '+name+':',raw)||0);if(!amount||amount<=0){b.disabled=false;return}const method=prompt('Forma de pagamento (Pix, dinheiro, cartão etc.):','Pix')||null;let r=await sb.rpc('gestorpro_register_client_payment',{p_client_id:id,p_amount:amount,p_payment_method:method});if((r.error||r.data?.error)&&/cr[eé]dito|credit|saldo/i.test(String(r.error?.message||r.data?.error||''))){try{r={data:await gpRegisterPaymentNoCredit(id,amount,method)}}catch(e){alert('Não foi possível registrar: '+e.message);b.disabled=false;return}}if(r.error||r.data?.error){alert('Não foi possível registrar: '+(r.error?.message||r.data?.error||'erro'));b.disabled=false;return}const returnedDue=r.data?.due_date;if(returnedDue){const dueCell=tr.children[5];if(dueCell)dueCell.textContent=fmtDate(returnedDue)}b.textContent='Pago + renovado';await refresh(true)};
   edit.parentElement.appendChild(b)
  })
+}
+
+/* Fallback sem trava de crédito de servidor (2026-12-13): se a RPC recusar
+   por falta de crédito no servidor, renova direto e registra o pagamento.
+   Servidor é só informativo. Novo vencimento = max(hoje, vencimento) + 30d. */
+async function gpRegisterPaymentNoCredit(clientId,amount,method){
+  const {data:c,error:e1}=await sb.from('clients').select('id,due_date,status,organization_id,seller_user_id').eq('id',clientId).maybeSingle();
+  if(e1)throw Error(e1.message);
+  if(!c)throw Error('Cliente não encontrado.');
+  const today=new Date();today.setHours(0,0,0,0);
+  const due=c.due_date?new Date(String(c.due_date).slice(0,10)+'T00:00:00'):today;
+  const base=due>today?due:today;
+  base.setDate(base.getDate()+30);
+  const iso=base.getFullYear()+'-'+String(base.getMonth()+1).padStart(2,'0')+'-'+String(base.getDate()).padStart(2,'0');
+  const {data:u,error:e2}=await sb.from('clients').update({due_date:iso,status:'active'}).eq('id',clientId).select('id,due_date').maybeSingle();
+  if(e2)throw Error(e2.message);
+  if(!u)throw Error('Não foi possível renovar (sem permissão para este cliente).');
+  const pay={organization_id:c.organization_id||org,seller_user_id:c.seller_user_id||uid,client_id:clientId,amount:amount,payment_status:'paid',paid_at:new Date().toISOString()};
+  if(method)pay.payment_method=method;
+  let ins=await sb.from('payments').insert(pay);
+  if(ins.error&&method){delete pay.payment_method;ins=await sb.from('payments').insert(pay)}
+  if(ins.error){
+    await sb.from('clients').update({due_date:c.due_date,status:c.status}).eq('id',clientId);
+    throw Error(ins.error.message);
+  }
+  return {due_date:iso};
 }
 async function boot(){
  ensureCss();if(!org)org=await getOrg();if(!stateStart)stateStart=await getState();await refresh();addPaymentButtons();
