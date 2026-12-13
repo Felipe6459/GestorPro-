@@ -758,3 +758,80 @@ html.gp-modo-pc body .table{overflow-x:auto!important}
   html.gp-modo-pc body input,html.gp-modo-pc body select,html.gp-modo-pc body textarea{max-width:100%!important;min-width:0!important}
   html.gp-modo-pc body .view{min-width:0!important}
 }
+
+/* ==========================================================================
+   v8 — MODO COMPUTADOR COM ESCALA REAL (tipo Chrome) + CLIENTE SELECIONADO
+   (2026-12-13, 2ª correção) Felipe: o layout compacto v7 ficou apertado
+   (busca/tabela cortadas); no Chrome modo computador a página inteira é
+   REDUZIDA e tudo cabe proporcional. Agora o JS aplica zoom real
+   (largura de referência 980px, igual ao desktop do Chrome) e esta
+   seção restaura as medidas desktop cheias por cima do v6/v7.
+   Se o WebView não suportar zoom, o JS não liga .gp-pc-zoom e vale o v7.
+   ========================================================================== */
+html.gp-modo-pc.gp-pc-zoom body .tabs{
+  width:258px!important;padding:26px 16px!important;gap:6px!important;
+}
+html.gp-modo-pc.gp-pc-zoom body .tabs button{
+  min-height:48px!important;padding:11px 13px!important;font-size:14px!important;
+  border-radius:13px!important;white-space:normal!important;
+}
+html.gp-modo-pc.gp-pc-zoom body .wrap{
+  padding:22px 34px 52px 292px!important;max-width:none!important;
+}
+html.gp-modo-pc.gp-pc-zoom body .top{
+  flex-direction:row!important;align-items:center!important;
+  padding:16px 22px!important;margin-bottom:24px!important;border-radius:22px!important;
+}
+html.gp-modo-pc.gp-pc-zoom body .brand{font-size:27px!important}
+html.gp-modo-pc.gp-pc-zoom body #user{font-size:12.5px!important;overflow-wrap:normal!important}
+html.gp-modo-pc.gp-pc-zoom body .top button{
+  flex:none!important;padding:10px 16px!important;font-size:13.5px!important;white-space:nowrap!important;
+}
+html.gp-modo-pc.gp-pc-zoom body .panel{padding:20px!important;border-radius:20px!important}
+html.gp-modo-pc.gp-pc-zoom body .grid{grid-template-columns:1fr 1fr!important}
+html.gp-modo-pc.gp-pc-zoom #gpDashboardModern .gpm-kpis,
+html.gp-modo-pc.gp-pc-zoom body .cards{
+  grid-template-columns:1fr 1fr!important;gap:14px!important;
+}
+html.gp-modo-pc.gp-pc-zoom #gpDashboardModern .gpm-title{font-size:30px!important}
+html.gp-modo-pc.gp-pc-zoom #gpDashboardModern .gpm-sub{font-size:13px!important}
+html.gp-modo-pc.gp-pc-zoom #gpDashboardModern .gpm-kpi{padding:18px!important;border-radius:18px!important}
+html.gp-modo-pc.gp-pc-zoom #gpDashboardModern .gpm-value{font-size:30px!important}
+html.gp-modo-pc.gp-pc-zoom #gpDashboardModern .gpm-label{font-size:11.5px!important}
+html.gp-modo-pc.gp-pc-zoom #gpDashboardModern .gpm-meta{font-size:12px!important}
+html.gp-modo-pc.gp-pc-zoom #gpDashboardModern .gpm-donut{width:168px!important;height:168px!important}
+html.gp-modo-pc.gp-pc-zoom #gpDashboardModern .gpm-donut-hole{width:116px!important;height:116px!important}
+html.gp-modo-pc.gp-pc-zoom body .table{overflow-x:auto!important;-webkit-overflow-scrolling:touch}
+html.gp-modo-pc.gp-pc-zoom body #search{width:100%!important;max-width:none!important}
+
+/* ===== Cliente selecionado: acende FORTE e fica aceso =====
+   Felipe: ao clicar no nome a tira acendia muito fraco e ele se perdia
+   ao puxar a tela para renovar. Agora a linha inteira fica bem clara,
+   com borda neon grossa e brilho — impossível perder de vista.
+   A coluna do nome fica fixa (sticky) ao rolar a tabela para o lado. */
+#clients .table tbody td:first-child,
+#clients .table thead th:first-child{
+  position:sticky!important;left:0!important;z-index:3!important;
+  background:#12102e!important;
+  box-shadow:10px 0 18px -10px rgba(0,0,0,.85)!important;
+}
+#clients .table thead th:first-child{z-index:4!important}
+#clientRows tr{cursor:pointer}
+#clientRows tr.gp-cliente-selecionado td{
+  background:linear-gradient(120deg,rgba(124,58,237,.78),rgba(6,182,212,.55))!important;
+  color:#fff!important;
+  border-top:3px solid #22d3ee!important;
+  border-bottom:3px solid #22d3ee!important;
+  box-shadow:inset 0 0 26px rgba(103,232,249,.35),0 0 22px rgba(34,211,238,.45)!important;
+}
+#clientRows tr.gp-cliente-selecionado td:first-child{
+  background:linear-gradient(120deg,#7c3aed,#0891b2)!important;
+  border-left:7px solid #67e8f9!important;
+}
+#clientRows tr.gp-cliente-selecionado td:last-child{
+  border-right:3px solid #22d3ee!important;
+}
+#clientRows tr.gp-cliente-selecionado td:first-child strong{
+  color:#fff!important;font-size:15.5px!important;
+  text-shadow:0 0 12px rgba(103,232,249,.9)!important;
+}
