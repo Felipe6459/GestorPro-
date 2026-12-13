@@ -110,12 +110,12 @@
     var stage = document.getElementById('gpPcStage');
     if (stage) {
       stage.style.width = larguraPalco() + 'px';
-      stage.style.transform = 'scale(' + escalaAtual + ')';
+      stage.style.setProperty('transform', 'scale(' + escalaAtual + ')', 'important');
     }
     var tabs = document.querySelector('body > .tabs');
     if (tabs) {
-      tabs.style.transformOrigin = '0 0';
-      tabs.style.transform = 'scale(' + escalaAtual + ')';
+      tabs.style.setProperty('transform-origin', '0 0', 'important');
+      tabs.style.setProperty('transform', 'scale(' + escalaAtual + ')', 'important');
       tabs.style.bottom = 'auto';
       tabs.style.height = Math.ceil(window.innerHeight / escalaAtual) + 'px';
     }

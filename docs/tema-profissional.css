@@ -902,3 +902,35 @@ html.gp-pc-scale.gp-menu-recolhido body .wrap{
   width:722px!important;
   padding:104px 22px 52px 22px!important;
 }
+
+/* ==========================================================================
+   v11 — MENU OPACO, SEM CORTE, ☰ DISCRETO (2026-12-13, prints 16:01)
+   Causa: o CSS antigo (gestorpro-modern-ui-v2) tem
+   @media(min-width:681px){.tabs{transform:none!important}} e o script
+   inicial forcava viewport width=1024 — a sidebar perdia a escala,
+   ficava grande/transparente sobre o conteudo e cortada a esquerda.
+   Correcoes: viewport forcado removido do painel.html; JS aplica a
+   escala com !important; aqui a sidebar do modo computador fica
+   100% opaca, encostada na esquerda, sem margem negativa; recolhido
+   some de verdade; botao de 3 tracinhos menor e discreto.
+   ========================================================================== */
+html.gp-modo-pc body .tabs{
+  background:#0d0b26!important;opacity:1!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  margin:0!important;left:0!important;top:0!important;
+  box-shadow:14px 0 40px rgba(0,0,10,.55)!important;
+}
+html.gp-pc-scale body > .tabs{
+  position:fixed!important;left:0!important;top:0!important;
+  margin:0!important;background:#0d0b26!important;opacity:1!important;
+  padding-top:118px!important;
+}
+html.gp-modo-pc.gp-menu-recolhido body .tabs,
+html.gp-modo-pc.gp-menu-recolhido body > .tabs{
+  display:none!important;visibility:hidden!important;
+}
+html.gp-modo-pc #gpMenuBtn{
+  width:34px!important;height:34px!important;top:8px!important;left:8px!important;
+  font-size:16px!important;border-radius:10px!important;
+  box-shadow:0 6px 16px rgba(0,0,10,.55)!important;
+}
