@@ -688,3 +688,73 @@ html.gp-modo-pc #gpDashboardModern .gpm-donut-wrap{flex-direction:row!important;
 html.gp-modo-pc body .panel{padding:17px!important}
 html.gp-modo-pc body .grid{grid-template-columns:1fr 1fr!important}
 html.gp-modo-pc body .table{overflow-x:auto!important}
+
+/* ==========================================================================
+   v7 — MODO COMPUTADOR COMPACTO NO CELULAR/APP (2026-12-13, correção)
+   O WebView do aplicativo ignorou o viewport width=1024: a sidebar de
+   198px + conteúdo desktop estourou a largura real (~360-430px) e cortou
+   cards, e-mail e botão à direita (print do Felipe). Correção: nada de
+   viewport forçado — layout desktop compacto na largura REAL da tela:
+   sidebar estreita (~29%), conteúdo flexível min-width:0, cards 2 colunas
+   minmax(0,1fr), topo que quebra linha. Sem corte horizontal.
+   ========================================================================== */
+@media (max-width:900px){
+  html.gp-modo-pc,html.gp-modo-pc body{overflow-x:hidden!important;max-width:100vw!important}
+  html.gp-modo-pc body .tabs{
+    width:112px!important;padding:14px 7px!important;gap:4px!important;
+  }
+  html.gp-modo-pc body .tabs::before{font-size:13px!important;padding:0 6px 0!important}
+  html.gp-modo-pc body .tabs::after{font-size:8px!important;padding:0 6px 8px!important;margin-bottom:4px!important;letter-spacing:.08em!important}
+  html.gp-modo-pc body .tabs button{
+    min-height:38px!important;padding:7px 8px!important;gap:6px!important;
+    font-size:11px!important;line-height:1.25!important;border-radius:10px!important;
+    overflow-wrap:anywhere!important;
+  }
+  html.gp-modo-pc body .wrap{
+    padding:10px 8px 32px 120px!important;min-width:0!important;width:auto!important;
+  }
+  /* Topo: e-mail quebra, botões em linha própria sem cortar */
+  html.gp-modo-pc body .top{
+    flex-direction:column!important;align-items:stretch!important;
+    gap:9px!important;padding:11px 12px!important;margin-bottom:11px!important;
+    min-height:0!important;border-radius:16px!important;
+  }
+  html.gp-modo-pc body .brand{font-size:18px!important}
+  html.gp-modo-pc body #user{font-size:10.5px!important;overflow-wrap:anywhere!important;line-height:1.35!important}
+  html.gp-modo-pc body .top>div:last-child{display:flex!important;flex-wrap:wrap!important;gap:7px!important}
+  html.gp-modo-pc body .top button{
+    flex:1 1 auto!important;min-width:0!important;padding:8px 9px!important;
+    font-size:11px!important;white-space:normal!important;line-height:1.2!important;
+  }
+  /* Dashboard compacto, tudo dentro da largura */
+  html.gp-modo-pc #gpDashboardModern{min-width:0!important}
+  html.gp-modo-pc #gpDashboardModern .gpm-head{flex-direction:column!important;align-items:flex-start!important;gap:8px!important;margin-bottom:12px!important}
+  html.gp-modo-pc #gpDashboardModern .gpm-title{font-size:20px!important}
+  html.gp-modo-pc #gpDashboardModern .gpm-sub{font-size:11px!important}
+  html.gp-modo-pc #gpDashboardModern .gpm-date{font-size:11px!important;padding:6px 9px!important}
+  html.gp-modo-pc #gpDashboardModern .gpm-kpis,
+  html.gp-modo-pc body .cards{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:8px!important}
+  html.gp-modo-pc #gpDashboardModern .gpm-kpi{min-height:0!important;padding:11px!important;border-radius:14px!important;min-width:0!important}
+  html.gp-modo-pc #gpDashboardModern .gpm-icon{width:28px!important;height:28px!important;font-size:13px!important;margin-bottom:8px!important}
+  html.gp-modo-pc #gpDashboardModern .gpm-label{font-size:9.5px!important;line-height:1.3!important;overflow-wrap:anywhere!important}
+  html.gp-modo-pc #gpDashboardModern .gpm-value{font-size:20px!important}
+  html.gp-modo-pc #gpDashboardModern .gpm-meta{font-size:9.5px!important;line-height:1.35!important}
+  html.gp-modo-pc #gpDashboardModern .gpm-main,
+  html.gp-modo-pc #gpDashboardModern .gpm-bottom{grid-template-columns:minmax(0,1fr)!important;gap:10px!important;margin-top:10px!important}
+  html.gp-modo-pc #gpDashboardModern .gpm-card{padding:13px!important;border-radius:15px!important;min-width:0!important}
+  html.gp-modo-pc #gpDashboardModern .gpm-chart{height:175px!important}
+  html.gp-modo-pc #gpDashboardModern .gpm-sales-chart{height:190px!important}
+  html.gp-modo-pc #gpDashboardModern .gpm-sales-chart svg{height:165px!important}
+  html.gp-modo-pc #gpDashboardModern .gpm-donut-wrap{flex-direction:column!important;gap:14px!important;min-height:0!important}
+  html.gp-modo-pc #gpDashboardModern .gpm-donut{width:142px!important;height:142px!important}
+  html.gp-modo-pc #gpDashboardModern .gpm-donut-hole{width:98px!important;height:98px!important}
+  html.gp-modo-pc #gpDashboardModern .gpm-legend{min-width:0!important;width:100%!important}
+  html.gp-modo-pc #gpDashboardModern .gpm-row{grid-template-columns:minmax(0,1.4fr) minmax(0,.8fr) minmax(0,.7fr)!important;gap:7px!important;padding:9px 7px!important}
+  html.gp-modo-pc #gpDashboardModern .gpm-finance{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:8px!important}
+  /* Demais telas no modo computador compacto */
+  html.gp-modo-pc body .panel{padding:13px!important;border-radius:15px!important;min-width:0!important}
+  html.gp-modo-pc body .grid{grid-template-columns:minmax(0,1fr)!important}
+  html.gp-modo-pc body .table{overflow-x:auto!important;-webkit-overflow-scrolling:touch}
+  html.gp-modo-pc body input,html.gp-modo-pc body select,html.gp-modo-pc body textarea{max-width:100%!important;min-width:0!important}
+  html.gp-modo-pc body .view{min-width:0!important}
+}

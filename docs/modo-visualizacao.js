@@ -19,13 +19,11 @@
     var root = document.documentElement;
     root.classList.toggle('gp-modo-pc', modo === 'computador');
     root.classList.toggle('gp-modo-celular', modo !== 'computador');
+    // v7: SEM viewport forçado. O WebView do app ignorava width=1024 e o
+    // layout desktop cortava à direita. O modo computador agora é um
+    // layout compacto na largura real da tela (tema-profissional.css v7).
     var v = document.querySelector('meta[name="viewport"]');
-    if (v) {
-      v.setAttribute(
-        'content',
-        modo === 'computador' ? 'width=1024' : 'width=device-width,initial-scale=1'
-      );
-    }
+    if (v) v.setAttribute('content', 'width=device-width,initial-scale=1');
     var btn = document.getElementById('gpModoBtn');
     if (btn) {
       btn.textContent = modo === 'computador' ? '📱 Modo celular' : '🖥️ Modo computador';
