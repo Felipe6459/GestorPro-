@@ -21,12 +21,24 @@ function style(){if($('gpCobrarStyle'))return;const s=document.createElement('st
 .gp-qr label{display:block;margin:12px 0 4px;font-weight:700}.gp-qr input[type=text],.gp-qr input[type=password],.gp-qr input[type=time],.gp-qr input[type=number]{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid #554b8a;background:#0d0b26;color:#fff}
 .gp-qr .dias{display:flex;flex-wrap:wrap;gap:8px}.gp-qr .dias label{margin:0;padding:9px 12px;border:1px solid #554b8a;border-radius:999px;font-weight:600}
 .gp-qr button{background:linear-gradient(90deg,#8b5cf6,#06b6d4);color:#fff;font-weight:800;border:0;border-radius:999px;padding:12px 18px;margin:14px 8px 0 0;cursor:pointer}
-.gp-qr .aviso{margin-top:14px;padding:12px;border-radius:12px;background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.6)}
+.gp-qr .aviso{margin-top:14px;padding:12px;border-radius:12px;background:rgba(59,130,246,.12);border:1px solid rgba(96,165,250,.45);color:#dbeafe;line-height:1.5}
 #gpQrImg{max-width:280px;width:100%;background:#fff;padding:10px;border-radius:16px;margin-top:14px;display:none}`;document.head.appendChild(s)}
 function row(c,label){const href=waHref(c);return`<div class="gp-cobrar-row"><span><b>${esc(c.name)}</b><br><small>${label} · ${fmt(c.due_date)} · ${money(c.value)}</small></span>${href?`<a href="${href}" target="_blank" rel="noopener"><button class="gp-cobrar-btn" type="button">💬 Cobrar</button></a>`:'<small>sem WhatsApp</small>'}</div>`}
+let posicaoTravada=false;
+function ancorar(card){
+ if(posicaoTravada&&card.isConnected)return true;
+ const kpis=document.querySelector('#gpDashboardModern .gpm-kpis');
+ const modern=$('gpDashboardModern');
+ if(kpis){kpis.after(card);posicaoTravada=true;return true}
+ if(modern){modern.after(card);posicaoTravada=true;return true}
+ return false;
+}
 function render(){
  style();const dash=$('dash');if(!dash)return;
- let card=$('gpCobrarAgora');if(!card){card=document.createElement('div');card.id='gpCobrarAgora';card.className='gp-cobrar';const modern=$('gpDashboardModern');if(modern)modern.after(card);else dash.prepend(card)}
+ let card=$('gpCobrarAgora');
+ if(!card){card=document.createElement('div');card.id='gpCobrarAgora';card.className='gp-cobrar';card.innerHTML='<h3>💰 Cobrar agora</h3><p>Carregando vencimentos…</p>';
+  if(!ancorar(card)){let tentativas=0;const iv=setInterval(()=>{if(ancorar(card)||++tentativas>40){clearInterval(iv);if(!card.isConnected)dash.appendChild(card);render()}},150);return}}
+ else ancorar(card);
  const hoje=clients.filter(c=>days(c.due_date)===0),amanha=clients.filter(c=>days(c.due_date)===1),vencidos=clients.filter(c=>days(c.due_date)<0).sort((a,b)=>days(a.due_date)-days(b.due_date));
  card.innerHTML=`<h3>💰 Cobrar agora</h3><p>Um toque abre o WhatsApp com a mensagem pronta.</p>
  ${hoje.length?`<div class="gp-cobrar-grupo"><b>Vence hoje (${hoje.length})</b>${hoje.map(c=>row(c,'Hoje')).join('')}</div>`:''}
@@ -48,7 +60,7 @@ function renderQr(after){
  <label>Hora do disparo</label><input id="gpQrHour" type="time" value="${esc(cfg.hour||'09:00')}">
  <label>Limite de mensagens por dia</label><input id="gpQrLimit" type="number" min="1" max="200" value="${Number(cfg.dailyLimit||30)}">
  <button id="gpQrSave" type="button">Salvar e enviar lista ao serviço</button>
- <div class="aviso">⚠️ <b>Risco de banimento:</b> a conexão por QR é não oficial. O WhatsApp pode banir o número usado, principalmente com muitas mensagens iguais. Use por sua conta e risco, com limite baixo. A lista de clientes é atualizada no serviço quando você abre o painel ou salva aqui.</div>`;
+ <div class="aviso">💬 <b>Conexão pelo seu WhatsApp:</b> as mensagens saem do seu número, igual ao WhatsApp Web. Use com moderação e limite baixo para manter sua conta segura. A lista de clientes é atualizada quando você abre o painel ou salva aqui.</div>`;
  $('gpQrConnect').onclick=()=>qrAction('connect');$('gpQrStatusBtn').onclick=()=>qrAction('status');$('gpQrSave').onclick=saveCfg;
  }
 }

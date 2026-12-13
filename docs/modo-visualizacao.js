@@ -16,7 +16,7 @@
    persistente (classe .gp-cliente-selecionado no CSS).
    Só apresentação: nenhuma lógica de negócio muda. */
 (function () {
-  var KEY = 'gpModoVisualizacao';
+  var KEY = 'gpModoVisualizacao2';
   var KEY_MENU = 'gpMenuRecolhido';
   var LARGURA_PC = 980; // largura de referência do modo computador
   var LARGURA_PC_SEM_MENU = 722; // 980 - 258 (sidebar): conteúdo estica
@@ -29,7 +29,7 @@
       var m = localStorage.getItem(KEY);
       if (m === 'computador' || m === 'celular') return m;
     } catch (e) {}
-    return window.innerWidth <= 900 ? 'computador' : 'celular';
+    return 'celular';
   }
 
   function menuRecolhido() {
@@ -183,6 +183,137 @@
     }
   }
 
+
+  /* ===== v13: estrutura tipo app (pedido do Felipe, 2026-12-13) =====
+     Barra inferior fixa no modo celular: Inicio, Clientes, Financeiro,
+     Planos, Mais. "Mais" abre folha opaca com as demais opcoes reais
+     do painel. Os botoes apenas clicam nas abas existentes (.tabs),
+     nenhuma logica muda. Dashboard ganha saudacao + atalhos. */
+  function acharAba(alvo) {
+    var botoes = document.querySelectorAll('.tabs button');
+    for (var i = 0; i < botoes.length; i++) {
+      var b = botoes[i];
+      if (alvo.v && b.getAttribute('data-v') === alvo.v) return b;
+      if (alvo.texto && b.textContent.toLowerCase().indexOf(alvo.texto) >= 0) return b;
+    }
+    return null;
+  }
+  var NAV = [
+    { id: 'inicio', icone: '🏠', rotulo: 'Início', v: 'dash' },
+    { id: 'clientes', icone: '👥', rotulo: 'Clientes', v: 'clients' },
+    { id: 'financeiro', icone: '💰', rotulo: 'Financeiro', v: 'finance' },
+    { id: 'planos', icone: '💳', rotulo: 'Planos', texto: 'minha assinatura' },
+    { id: 'mais', icone: '☰', rotulo: 'Mais' }
+  ];
+  function fecharMais() {
+    var f = document.getElementById('gpMaisFolha');
+    if (f) f.classList.remove('aberta');
+  }
+  function abrirMais() {
+    var folha = document.getElementById('gpMaisFolha');
+    if (!folha) return;
+    var lista = folha.querySelector('.gp-mais-lista');
+    lista.innerHTML = '';
+    var principais = ['dash', 'clients', 'finance'];
+    document.querySelectorAll('.tabs button').forEach(function (b) {
+      var v = b.getAttribute('data-v');
+      if (v && principais.indexOf(v) >= 0) return;
+      if (b.textContent.toLowerCase().indexOf('minha assinatura') >= 0) return;
+      if (b.offsetParent === null && b.style.display === 'none') return;
+      var item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'gp-mais-item';
+      item.textContent = b.textContent.trim();
+      item.onclick = function () { fecharMais(); b.click(); window.scrollTo(0, 0); };
+      lista.appendChild(item);
+    });
+    /* Atalhos de organizacao: WhatsApp QR e Cobrar agora ficam no Dashboard */
+    var atalho = document.createElement('button');
+    atalho.type = 'button';
+    atalho.className = 'gp-mais-item';
+    atalho.textContent = '📱 WhatsApp e cobrança automática';
+    atalho.onclick = function () {
+      fecharMais();
+      var dash = acharAba({ v: 'dash' }); if (dash) dash.click();
+      setTimeout(function () {
+        var qr = document.getElementById('gpWhatsappQr');
+        if (qr) qr.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 350);
+    };
+    lista.appendChild(atalho);
+    folha.classList.add('aberta');
+  }
+  function montarBarraInferior() {
+    if (document.getElementById('gpBottomNav')) return;
+    var nav = document.createElement('nav');
+    nav.id = 'gpBottomNav';
+    NAV.forEach(function (item) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.nav = item.id;
+      btn.innerHTML = '<span class="gp-nav-icone">' + item.icone + '</span><span>' + item.rotulo + '</span>';
+      btn.onclick = function () {
+        if (item.id === 'mais') { abrirMais(); return; }
+        fecharMais();
+        var aba = acharAba(item);
+        if (aba) { aba.click(); window.scrollTo(0, 0); }
+        else if (item.id === 'planos') abrirMais();
+      };
+      nav.appendChild(btn);
+    });
+    document.body.appendChild(nav);
+    var folha = document.createElement('div');
+    folha.id = 'gpMaisFolha';
+    folha.innerHTML = '<div class="gp-mais-fundo"></div><div class="gp-mais-caixa">' +
+      '<div class="gp-mais-topo"><b>Mais opções</b><button type="button" class="gp-mais-fechar">✕</button></div>' +
+      '<div class="gp-mais-lista"></div></div>';
+    folha.querySelector('.gp-mais-fundo').onclick = fecharMais;
+    folha.querySelector('.gp-mais-fechar').onclick = fecharMais;
+    document.body.appendChild(folha);
+    setInterval(sincronizarNav, 800);
+  }
+  function sincronizarNav() {
+    var nav = document.getElementById('gpBottomNav');
+    if (!nav) return;
+    var ativa = document.querySelector('.tabs button.active');
+    var v = ativa ? ativa.getAttribute('data-v') : null;
+    var texto = ativa ? ativa.textContent.toLowerCase() : '';
+    nav.querySelectorAll('button').forEach(function (btn) {
+      var id = btn.dataset.nav;
+      var on = (id === 'inicio' && v === 'dash') ||
+        (id === 'clientes' && v === 'clients') ||
+        (id === 'financeiro' && v === 'finance') ||
+        (id === 'planos' && texto.indexOf('minha assinatura') >= 0);
+      btn.classList.toggle('ativa', !!on);
+    });
+  }
+  function montarHero() {
+    var dash = document.getElementById('dash');
+    if (!dash || document.getElementById('gpHero')) return;
+    var hero = document.createElement('div');
+    hero.id = 'gpHero';
+    var hoje = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+    hero.innerHTML = '<div class="gp-hero-ola">Olá! 👋</div>' +
+      '<div class="gp-hero-data">' + hoje + ' · acompanhe seu negócio em um só lugar</div>' +
+      '<div class="gp-hero-atalhos">' +
+      '<button type="button" data-atalho="cobrar">💰 Cobrar agora</button>' +
+      '<button type="button" data-atalho="clientes">👥 Clientes</button>' +
+      '<button type="button" data-atalho="financeiro">📊 Financeiro</button></div>';
+    hero.querySelectorAll('[data-atalho]').forEach(function (btn) {
+      btn.onclick = function () {
+        var a = btn.dataset.atalho;
+        if (a === 'cobrar') {
+          var card = document.getElementById('gpCobrarAgora');
+          if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+          var aba = acharAba({ v: a === 'clientes' ? 'clients' : 'finance' });
+          if (aba) { aba.click(); window.scrollTo(0, 0); }
+        }
+      };
+    });
+    dash.prepend(hero);
+  }
+
   function mount() {
     if (!document.getElementById('gpMenuBtn')) {
       var menuBtn = document.createElement('button');
@@ -218,6 +349,8 @@
         }
       }
     }
+    montarBarraInferior();
+    montarHero();
     apply(saved());
     ligarSelecaoCliente();
   }
