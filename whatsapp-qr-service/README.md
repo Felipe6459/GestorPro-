@@ -24,7 +24,7 @@ painel foi aberto/salvo. Cliente novo cadastrado depois entra no próximo salvam
 ## Subir na FadeHost (para testar a sua sessão)
 
 1. Crie um app Node na FadeHost e envie os arquivos desta pasta
-   (`index.js`, `package.json`, este README).
+   (`index.js`, `package.json`, `package-lock.json`, este README).
 2. Comando de start: `npm install && npm start`
    (se a FadeHost já instala as dependências, só `npm start`).
 3. Variáveis de ambiente:

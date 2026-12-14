@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const QRCode = require('qrcode');
 
-const PORT = Number(process.env.PORT || 3000);
+const PORT = Number(process.env.PORT || 8080);
 const TOKEN = process.env.SERVICE_TOKEN || '';
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const AUTH_DIR = path.join(DATA_DIR, 'auth');
@@ -93,6 +93,7 @@ function json(res, code, obj) {
 }
 const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') return json(res, 200, {});
+  if (req.url === '/' || req.url === '/health') return json(res, 200, { ok: true, service: 'gestorpro-whatsapp-qr', connected });
   if (TOKEN && req.headers.authorization !== 'Bearer ' + TOKEN) return json(res, 401, { error: 'Token inválido' });
   let body = '';
   req.on('data', d => body += d);
@@ -113,5 +114,5 @@ const server = http.createServer(async (req, res) => {
     } catch (e) { return json(res, 500, { error: e.message }); }
   });
 });
-server.listen(PORT, () => console.log('Serviço WhatsApp QR na porta', PORT));
-connect();
+server.listen(PORT, '0.0.0.0', () => console.log('Serviço WhatsApp QR na porta', PORT));
+if (process.env.WHATSAPP_AUTOCONNECT !== '0') connect();
