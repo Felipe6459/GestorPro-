@@ -220,11 +220,31 @@ function buildMessage(c, offset) {
   return String(t.message).replaceAll('{nome}', c.name || '').replaceAll('{vencimento}', fmt(c.due_date))
     .replaceAll('{valor}', money(c.value)).replaceAll('{plano}', c.plan || '');
 }
+// Resolve o JID real do número no WhatsApp. No Brasil, muitos números antigos
+// estão registrados SEM o nono dígito (55 + DDD + 8 dígitos): enviar para o
+// JID com o 9 a mais "aceita" no sendMessage mas a mensagem nunca chega.
+// Por isso testamos as duas formas no onWhatsApp e usamos o JID que existir.
+async function resolveJid(number) {
+  let n = String(number || '').replace(/\D/g, '');
+  if (!n.startsWith('55')) n = '55' + n;
+  const candidatos = [n];
+  if (n.length === 13 && n[4] === '9') candidatos.push(n.slice(0, 4) + n.slice(5)); // sem o nono dígito
+  if (n.length === 12) candidatos.push(n.slice(0, 4) + '9' + n.slice(4));            // com o nono dígito
+  let resultados = [];
+  try { resultados = await sock.onWhatsApp(...candidatos) || []; }
+  catch (e) { logErr('onWhatsApp falhou para', n, '-', e.message); }
+  const achado = resultados.find(r => r && r.exists && r.jid);
+  if (achado) return achado.jid;
+  throw new Error('Esse número não tem WhatsApp (ou está incorreto). Confira o DDD e o número.');
+}
 async function sendText(number, text) {
   if (!connected || !sock) throw new Error('WhatsApp não conectado');
-  let n = String(number).replace(/\D/g, '');
-  if (!n.startsWith('55')) n = '55' + n;
-  await sock.sendMessage(n + '@s.whatsapp.net', { text });
+  const jid = await resolveJid(number);
+  const msg = await sock.sendMessage(jid, { text });
+  const id = msg && msg.key && msg.key.id;
+  if (!id) throw new Error('O WhatsApp não confirmou o envio. Tente de novo em alguns instantes.');
+  log('Mensagem enviada para', jid, '- id', id);
+  return { jid, id };
 }
 
 let lastRunMinute = '';
@@ -306,7 +326,7 @@ const server = http.createServer(async (req, res) => {
         for (let i = 0; i < 24 && !connected && !lastQr; i++) await sleep(500);
         return json(res, 200, statusObj());
       }
-      if (url === '/send' && req.method === 'POST') { await sendText(data.number, data.text); return json(res, 200, { ok: true }); }
+      if (url === '/send' && req.method === 'POST') { const r = await sendText(data.number, data.text); return json(res, 200, { ok: true, jid: r.jid, id: r.id }); }
       if (url === '/config' && req.method === 'POST') {
         config = { ...config, enabled: !!data.enabled, days: data.days || config.days, hour: data.hour || config.hour, dailyLimit: Number(data.dailyLimit || 30), clients: data.clients || [], templates: data.templates || [] };
         saveJson(CONFIG_FILE, config);
