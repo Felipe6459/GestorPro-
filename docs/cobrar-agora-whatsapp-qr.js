@@ -19,7 +19,7 @@ const cfgKey='gpWhatsappQrConfig';
    O usuario final NAO ve esses campos: ele so escaneia o QR.
    Ex.: const SERVICO_WHATSAPP_URL='https://meu-app.fadehost.app';
    ============================================================ */
-const SERVICO_WHATSAPP_URL='';
+const SERVICO_WHATSAPP_URL='https://gestorpro-whatsapp.fadehost.app';
 const SERVICO_WHATSAPP_TOKEN='';
 const loadCfg=()=>{try{return JSON.parse(localStorage.getItem(cfgKey))||{}}catch{return{}}};
 function msg(c){const d=days(c.due_date);const o=d<=-3?3:d===-1?1:d===0?0:d===1?-1:d===2?-2:-3;const t=templates.find(x=>Number(x.day_offset)===o)||templates.find(x=>Number(x.day_offset)===0);const m=t?String(t.message):(DEF.find(x=>x[0]===o)||DEF[3])[1];return m.replaceAll('{nome}',c.name||'').replaceAll('{vencimento}',fmt(c.due_date)).replaceAll('{valor}',money(c.value)).replaceAll('{plano}',c.plan||'')}
@@ -35,7 +35,7 @@ function style(){if($('gpCobrarStyle'))return;const s=document.createElement('st
 .gp-qr .dias{display:flex;flex-wrap:wrap;gap:8px}.gp-qr .dias label{margin:0;padding:9px 12px;border:1px solid #554b8a;border-radius:999px;font-weight:600}
 .gp-qr button{background:linear-gradient(90deg,#8b5cf6,#06b6d4);color:#fff;font-weight:800;border:0;border-radius:999px;padding:12px 18px;margin:14px 8px 0 0;cursor:pointer}
 .gp-qr .aviso{margin-top:14px;padding:12px;border-radius:12px;background:rgba(59,130,246,.12);border:1px solid rgba(96,165,250,.45);color:#dbeafe;line-height:1.5}
-.gp-qr-avancado{margin-top:14px;opacity:.75;font-size:13px}.gp-qr-avancado summary{cursor:pointer;padding:6px 0}
+.gp-qr-config-btn{display:block;width:100%;margin:14px 0 4px!important;padding:16px!important;font-size:17px;text-align:center;background:linear-gradient(90deg,#f59e0b,#f97316)!important;color:#1a1000!important}.gp-qr-campos{margin-top:10px;padding:14px;border-radius:14px;border:1px dashed rgba(245,158,11,.7);background:rgba(245,158,11,.08)}
 #gpQrImg{max-width:280px;width:100%;background:#fff;padding:10px;border-radius:16px;margin-top:14px;display:none}`;document.head.appendChild(s)}
 function row(c,label){const href=waHref(c);return`<div class="gp-cobrar-row"><span><b>${esc(c.name)}</b><br><small>${label} · ${fmt(c.due_date)} · ${money(c.value)}</small></span>${href?`<a href="${href}" target="_blank" rel="noopener"><button class="gp-cobrar-btn" type="button">💬 Cobrar</button></a>`:'<small>sem WhatsApp</small>'}</div>`}
 /* ===== Instancia unica dos cards =====
@@ -114,10 +114,12 @@ function renderQr(){
  if(box.dataset.pronto)return; /* monta uma vez so; nao apaga o que o usuario digitou */
  box.dataset.pronto='1';
  box.innerHTML=`<h3>📱 WhatsApp por QR code</h3><p>Conecte escaneando o QR, igual ao WhatsApp Web, e ligue a cobrança automática se quiser.</p>
- <details class="gp-qr-avancado"><summary>Configurações avançadas</summary>
- <label>Endereço do serviço</label><input id="gpQrUrl" type="text" placeholder="https://seu-servico.exemplo.com" value="${esc(cfg.url||SERVICO_WHATSAPP_URL)}">
- <label>Senha do serviço</label><input id="gpQrToken" type="password" value="${esc(cfg.token||SERVICO_WHATSAPP_TOKEN)}">
- </details>
+ <button id="gpQrConfigBtn" class="gp-qr-config-btn" type="button">⚙️ Configurar conexão (URL e token)</button>
+ <div id="gpQrCampos" class="gp-qr-campos" style="display:${(cfg.token||SERVICO_WHATSAPP_TOKEN)?'none':'block'}">
+ <label>Endereço do serviço (URL)</label><input id="gpQrUrl" type="text" placeholder="https://gestorpro-whatsapp.fadehost.app" value="${esc(cfg.url||SERVICO_WHATSAPP_URL)}">
+ <label>Token (senha do serviço)</label><input id="gpQrToken" type="password" placeholder="Cole aqui o token" value="${esc(cfg.token||SERVICO_WHATSAPP_TOKEN)}">
+ <p style="margin:8px 0 0;opacity:.85">A URL já vem preenchida. Cole o token e toque em <b>Salvar</b> abaixo.</p>
+ </div>
  <button id="gpQrConnect" type="button">Conectar / mostrar QR</button><button id="gpQrStatusBtn" type="button">Ver status</button>
  <div id="gpQrStatus" style="margin-top:10px"></div><img id="gpQrImg" alt="QR code do WhatsApp">
  <label><input id="gpQrEnabled" type="checkbox" ${cfg.enabled?'checked':''}> Ligar cobrança automática</label>
@@ -126,11 +128,11 @@ function renderQr(){
  <label>Limite de mensagens por dia</label><input id="gpQrLimit" type="number" min="1" max="200" value="${Number(cfg.dailyLimit||30)}">
  <button id="gpQrSave" type="button">Salvar</button>
  <div class="aviso">💬 <b>Conexão pelo seu WhatsApp:</b> as mensagens saem do seu número, igual ao WhatsApp Web. Use com moderação e limite baixo para manter sua conta segura. A lista de clientes é atualizada quando você abre o painel ou salva aqui.</div>`;
- box.querySelector('#gpQrConnect').onclick=()=>qrAction('connect');box.querySelector('#gpQrStatusBtn').onclick=()=>qrAction('status');box.querySelector('#gpQrSave').onclick=saveCfg;
+ box.querySelector('#gpQrConfigBtn').onclick=()=>{const c=$('gpQrCampos');c.style.display=c.style.display==='none'?'block':'none'};box.querySelector('#gpQrConnect').onclick=()=>qrAction('connect');box.querySelector('#gpQrStatusBtn').onclick=()=>qrAction('status');box.querySelector('#gpQrSave').onclick=saveCfg;
 }
 function currentCfg(){return{url:$('gpQrUrl').value.trim().replace(/\/$/,''),token:$('gpQrToken').value.trim(),enabled:$('gpQrEnabled').checked,days:[...document.querySelectorAll('.gpQrDay:checked')].map(x=>Number(x.value)),hour:$('gpQrHour').value||'09:00',dailyLimit:Number($('gpQrLimit').value||30)}}
-async function api(path,opts={}){const cfg=currentCfg();if(!cfg.url)throw new Error('A conexão ainda não foi ativada neste painel.');const r=await fetch(cfg.url+path,{...opts,headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.token,...(opts.headers||{})}});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Erro '+r.status));return j}
-async function qrAction(kind){const st=$('gpQrStatus');st.textContent='Consultando serviço…';try{const j=await api(kind==='connect'?'/connect':'/status',{method:kind==='connect'?'POST':'GET'});st.textContent=j.connected?'✅ WhatsApp conectado.':'⏳ Aguardando conexão — escaneie o QR no WhatsApp (Aparelhos conectados).';const img=$('gpQrImg');if(j.qr){img.src=j.qr;img.style.display='block'}else img.style.display='none'}catch(e){st.textContent='❌ '+e.message+' Tente de novo em alguns instantes.'}}
+async function api(path,opts={}){const cfg=currentCfg();if(!cfg.token)throw new Error('Falta colar o token nas configurações da conexão.');if(!cfg.url)throw new Error('Falta preencher a URL nas configurações da conexão.');const r=await fetch(cfg.url+path,{...opts,headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.token,...(opts.headers||{})}});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Erro '+r.status));return j}
+async function qrAction(kind){const st=$('gpQrStatus');st.textContent='Consultando serviço…';try{const j=await api(kind==='connect'?'/connect':'/status',{method:kind==='connect'?'POST':'GET'});st.textContent=j.connected?'✅ WhatsApp conectado.':'⏳ Aguardando conexão — escaneie o QR no WhatsApp (Aparelhos conectados).';const img=$('gpQrImg');if(j.qr){img.src=j.qr;img.style.display='block'}else img.style.display='none'}catch(e){st.textContent='❌ '+e.message+(e.message.includes('token')?' Toque no botão laranja ⚙️ Configurar conexão, cole o token e salve.':' Tente de novo em alguns instantes.')}}
 async function saveCfg(){const cfg=currentCfg();localStorage.setItem(cfgKey,JSON.stringify(cfg));const st=$('gpQrStatus');try{await api('/config',{method:'POST',body:JSON.stringify({enabled:cfg.enabled,days:cfg.days,hour:cfg.hour,dailyLimit:cfg.dailyLimit,clients:clients.map(c=>({id:c.id,name:c.name,whatsapp:c.whatsapp,value:c.value,plan:c.plan,due_date:c.due_date})),templates:templates.length?templates:DEF.map(([day_offset,message])=>({day_offset,message}))})});st.textContent='✅ Salvo.'}catch(e){st.textContent='⚠️ Preferências salvas neste aparelho. A conexão será ativada quando o serviço estiver no ar.'}}
 async function load(){try{const{data:{user}}=await sb.auth.getUser();if(!user)return;const{data:p}=await sb.from('profiles').select('organization_id').eq('id',user.id).maybeSingle();const org=p?.organization_id;if(!org)return;const a=await sb.from('clients').select('id,name,whatsapp,value,plan,due_date').eq('organization_id',org);clients=a.data||[];const t=await sb.from('whatsapp_templates').select('day_offset,message').eq('organization_id',org);templates=t.data||[];render();const cfg=loadCfg();if(cfg.enabled&&cfg.url&&cfg.token){/* atualiza lista no serviço ao abrir o painel */setTimeout(()=>{if($('gpQrSave'))saveCfg().catch(()=>{})},800)}}catch(e){console.warn('[Cobrar agora]',e)}}
 let observando=false;
