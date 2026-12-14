@@ -40,3 +40,13 @@ painel foi aberto/salvo. Cliente novo cadastrado depois entra no próximo salvam
 O plano grátis aguenta testar **uma** sessão. Para vários revendedores, cada um
 precisa da sua sessão: rode uma cópia deste serviço por revendedor ou contrate um
 VPS (a partir de ~R$ 25–50/mês) e rode várias cópias com portas/tokens diferentes.
+
+## Se o QR não aparecer
+
+- Veja os logs do app na FadeHost: cada etapa é registrada com horário
+  (versão do WhatsApp Web, tentativa, QR gerado, código de queda).
+- O serviço se recupera sozinho: reconecta com espera crescente, um watchdog
+  reinicia a conexão se ela travar sem QR, e sessão deslogada/corrompida é
+  limpa automaticamente para gerar um QR novo.
+- Rota `POST /reset` (com o token) apaga a sessão e força um QR novo.
+- `GET /status` (com o token) mostra estado, último erro e idade do QR.

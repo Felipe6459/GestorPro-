@@ -1,17 +1,1 @@
-{
-  "name": "gestorpro-whatsapp-qr-service",
-  "version": "1.0.0",
-  "private": true,
-  "description": "Serviço de conexão WhatsApp por QR code para o GestorPro",
-  "main": "index.js",
-  "engines": { "node": ">=18" },
-  "scripts": { "start": "node index.js" },
-  "dependencies": {
-    "@whiskeysockets/baileys": "6.7.24",
-    "qrcode": "^1.5.4"
-  },
-  "overrides": {
-    "libsignal": "https://codeload.github.com/WhiskeySockets/libsignal-node/tar.gz/64345d0e30ca6adba46d76a90f9546270002fe7d",
-    "@whiskeysockets/eslint-config": "https://codeload.github.com/whiskeysockets/eslint-config/tar.gz/HEAD"
-  }
-}
+{"dependencies":{"@whiskeysockets/baileys":"7.2.1","pino":"^9.6.0","qrcode":"^1.5.4"},"description":"Serviço de conexão WhatsApp por QR code para o GestorPro","engines":{"node":">=20"},"main":"index.js","name":"gestorpro-whatsapp-qr-service","private":true,"scripts":{"start":"node index.js"},"version":"1.1.0"}
