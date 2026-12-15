@@ -213,7 +213,22 @@ setInterval(() => {
 
 const money = v => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
 const fmt = v => { const p = String(v).slice(0, 10).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; };
-const daysUntil = v => { const a = new Date(); a.setHours(0, 0, 0, 0); return Math.round((new Date(String(v).slice(0, 10) + 'T00:00:00') - a) / 86400000); };
+// O horário programado no painel é SEMPRE o de Brasília (America/Sao_Paulo),
+// independente do fuso do servidor (a FadeHost roda em UTC: sem isto, 09:00
+// programado disparava às 06:00 de Brasília).
+const TZ = 'America/Sao_Paulo';
+function nowInSaoPaulo(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(date);
+  const p = Object.fromEntries(parts.map(x => [x.type, x.value]));
+  return { date: `${p.year}-${p.month}-${p.day}`, hhmm: `${p.hour}:${p.minute}` };
+}
+const daysUntil = v => {
+  const today = nowInSaoPaulo().date;
+  return Math.round((Date.parse(String(v).slice(0, 10) + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86400000);
+};
 function buildMessage(c, offset) {
   const t = (config.templates || []).find(x => Number(x.day_offset) === offset)
     || { message: 'Olá {nome}! Sua assinatura vence em {vencimento}. Valor: {valor}.' };
@@ -249,13 +264,12 @@ async function sendText(number, text) {
 
 let lastRunMinute = '';
 async function scheduler() {
-  const now = new Date();
-  const hhmm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-  const minuteKey = now.toISOString().slice(0, 10) + ' ' + hhmm;
+  const { date: today, hhmm } = nowInSaoPaulo();
+  const minuteKey = today + ' ' + hhmm;
   if (!config.enabled || hhmm !== config.hour || lastRunMinute === minuteKey) return;
   lastRunMinute = minuteKey;
-  if (!connected) { log('Hora do disparo, mas WhatsApp desconectado.'); return; }
-  const today = now.toISOString().slice(0, 10);
+  if (!connected) { log('Hora do disparo (' + hhmm + ' Brasília), mas WhatsApp desconectado.'); return; }
+  log('Disparo da cobrança automática às ' + hhmm + ' (Brasília).');
   let count = Object.keys(sent).filter(k => k.startsWith(today)).length;
   for (const c of config.clients || []) {
     if (count >= Number(config.dailyLimit || 30)) break;
@@ -282,6 +296,8 @@ function statusObj() {
     lastError,
     attempts,
     qrAgeSeconds: lastQrAt ? Math.round((Date.now() - lastQrAt) / 1000) : null,
+    timezone: TZ,
+    nowSaoPaulo: nowInSaoPaulo(),
   };
 }
 
@@ -292,7 +308,7 @@ function json(res, code, obj) {
 const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') return json(res, 200, {});
   const url = String(req.url || '').split('?')[0];
-  if (url === '/' || url === '/health') return json(res, 200, { ok: true, service: 'gestorpro-whatsapp-qr', connected, state, lastError });
+  if (url === '/' || url === '/health') return json(res, 200, { ok: true, service: 'gestorpro-whatsapp-qr', connected, state, lastError, timezone: TZ, nowSaoPaulo: nowInSaoPaulo() });
   if (TOKEN && req.headers.authorization !== 'Bearer ' + TOKEN) return json(res, 401, { error: 'Token inválido' });
   let body = '';
   req.on('data', d => body += d);
