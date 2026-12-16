@@ -11,7 +11,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const money=v=>'R$ '+Number(v||0).toFixed(2).replace('.',',');
 const fmt=v=>{if(!v)return'—';const p=String(v).slice(0,10).split('-');return p[2]+'/'+p[1]+'/'+p[0]};
 const diasVencido=v=>{if(!v)return null;const a=new Date();a.setHours(0,0,0,0);return Math.round((a-new Date(String(v).slice(0,10)+'T00:00:00'))/86400000)};
-const PADRAO='Olá {nome}! Aqui é o Felipe, da Cine Player Pro 😊 Sentimos sua falta por aqui! Sua assinatura venceu em {vencimento} e queremos você de volta. Reative hoje por {valor} e volte a aproveitar tudo. É só responder esta mensagem que eu te ajudo. 📺';
+const PADRAO='Olá {nome}! Aqui é da Cineplayer 😊 Sentimos sua falta por aqui! Sua assinatura venceu em {vencimento} e queremos você de volta. Reative hoje por {valor} e volte a aproveitar tudo. É só responder esta mensagem que a gente te ajuda. 📺';
 let clientes=[],enviando=false;
 function cfgServico(){try{return JSON.parse(localStorage.getItem('gpWhatsappQrConfig'))||{}}catch{return{}}}
 function antigos(){const min=Number(($('gpRecDias')||{}).value||15);return clientes.filter(c=>{const d=diasVencido(c.due_date);return d!==null&&d>=min&&String(c.whatsapp||'').replace(/\D/g,'').length>=10}).sort((a,b)=>diasVencido(b.due_date)-diasVencido(a.due_date))}
