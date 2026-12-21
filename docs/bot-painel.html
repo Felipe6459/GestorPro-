@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8">
+<html lang="pt-BR"><head><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-192.svg"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#2563eb"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Painel do Bot — Cineplayer</title>
 <style>
@@ -83,4 +83,4 @@ $('save').onclick=async()=>{try{status('Salvando...');const editable={};
  status('Salvo ✅ O bot já usa as novas configurações.');
 }catch(e){status(e.message,true)}};
 if($('token').value)$('load').click();
-</script></body></html>
+</script><script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script></body></html>
