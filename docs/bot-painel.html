@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painel do Bot — Cineplayer</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--card:#151c33;--line:#2a3560;--txt:#eef2ff;--mut:#aab6dd;--acc:#22c55e;--bad:#f87171}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt)}
+main{max-width:760px;margin:0 auto;padding:16px 14px 90px}h1{font-size:22px;margin:8px 0 4px}.sub{color:var(--mut);margin:0 0 16px}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}h2{font-size:17px;margin:0 0 12px}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px}input,textarea{width:100%;background:#0d1430;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:11px;font:inherit}
+textarea{min-height:90px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.row{grid-template-columns:1fr}}
+button{background:var(--acc);color:#04150a;border:0;border-radius:12px;padding:13px 16px;font-weight:700;font-size:16px;cursor:pointer}
+button.sec{background:#24305c;color:var(--txt)}button.del{background:#3a1d2b;color:#fecdd3;padding:9px 12px;font-size:14px;margin-top:8px}
+.item{border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0}
+.switch{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:700}.switch input{width:26px;height:26px;accent-color:var(--acc)}
+#status{position:fixed;left:12px;right:12px;bottom:12px;background:#101936;border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+#save{width:100%}.hint{font-size:13px;color:var(--mut);line-height:1.45}.err{color:var(--bad)}
+</style></head><body><main>
+<h1>🤖 Painel do Bot</h1>
+<p class="sub">Edite mensagens, planos, Pix, horário e aplicativos. Salva direto no servidor, sem subir arquivo.</p>
+<section><h2>Conexão</h2>
+<label>Endereço do servidor</label><input id="server" value="https://gestorpro-whatsapp.fadehost.app">
+<label>Chave de acesso (SERVICE_TOKEN)</label><input id="token" type="password" placeholder="Cole a chave aqui" autocomplete="current-password">
+<p class="hint">A chave não fica no código da página. Fica só nesta aba do navegador. Não compartilhe.</p>
+<button class="sec" id="load" type="button">Carregar configurações</button><p class="hint" id="conn"></p></section>
+<section><label class="switch"><input id="enabled" type="checkbox"> Bot ligado</label>
+<p class="hint">Desligado, o bot não responde ninguém. As cobranças do GestorPro continuam.</p></section>
+<section><h2>Mensagens e planos</h2>
+<label>Mensagem inicial do menu</label><textarea id="menuIntro"></textarea>
+<label>Texto dos planos e preços</label><textarea id="plansText" style="min-height:180px"></textarea>
+<div class="row"><div><label>Chave Pix</label><input id="pixKey"></div><div><label>Nome do Pix</label><input id="pixName"></div></div>
+<div class="row"><div><label>Atendimento começa</label><input id="serviceStart" type="time"></div><div><label>Atendimento termina</label><input id="serviceEnd" type="time"></div></div></section>
+<section><h2>Aplicativos</h2>
+<div class="row"><div><label>Android (TV Box, Fire Stick, celular e TV Android)</label><input id="androidApp"></div>
+<div><label>TV antiga</label><input id="oldTvApp"></div></div>
+<label>Licença anual da TV antiga (R$)</label><input id="oldTvLicensePrice" type="number" step="0.01" min="0">
+<h2 style="margin-top:20px">Aplicativos pagos por ativação</h2>
+<p class="hint">O primeiro é a preferência. Preço vazio = confirmar antes de fechar.</p>
+<div id="paidApps"></div><button class="sec" type="button" data-add="paidApps">+ Adicionar aplicativo pago</button>
+<h2 style="margin-top:20px">Aplicativos parceiros por código</h2>
+<div id="partnerApps"></div><button class="sec" type="button" data-add="partnerApps">+ Adicionar parceiro</button></section>
+<section><h2>Opções extras do menu</h2>
+<p class="hint">Cada opção vira um número novo no menu, depois do 5. Ex.: Promoções.</p>
+<div id="extraOptions"></div><button class="sec" type="button" data-add="extraOptions">+ Adicionar opção no menu</button></section>
+<button id="save" type="button">Salvar no servidor</button>
+</main><div id="status">Carregue as configurações para começar.</div>
+<script>
+const $=id=>document.getElementById(id);
+const status=(t,err)=>{$('status').textContent=t;$('status').className=err?'err':''};
+$('server').value=localStorage.getItem('botPanelServer')||$('server').value;
+$('token').value=sessionStorage.getItem('botPanelToken')||'';
+function itemHtml(kind,v={}){
+ const d=document.createElement('div');d.className='item';
+ if(kind==='partnerApps')d.innerHTML='<div class="row"><div><label>Nome</label><input data-f="name"></div><div><label>Código</label><input data-f="code"></div></div><button class="del" type="button">Excluir</button>';
+ else if(kind==='paidApps')d.innerHTML='<div class="row"><div><label>Nome</label><input data-f="name"></div><div><label>Licença anual R$</label><input data-f="licensePrice" type="number" step="0.01" min="0"></div></div><button class="del" type="button">Excluir</button>';
+ else d.innerHTML='<label>Título no menu</label><input data-f="title"><label>Texto que o bot responde</label><textarea data-f="text"></textarea><button class="del" type="button">Excluir</button>';
+ d.querySelectorAll('[data-f]').forEach(el=>el.value=v[el.dataset.f]??'');
+ d.querySelector('.del').onclick=()=>d.remove();return d;
+}
+function fillList(id,arr){const b=$(id);b.innerHTML='';(arr||[]).forEach(v=>b.appendChild(itemHtml(id,v)))}
+function readList(id){return [...$(id).children].map(d=>{const o={};d.querySelectorAll('[data-f]').forEach(el=>o[el.dataset.f]=el.value.trim());return o}).filter(o=>Object.values(o).some(Boolean))}
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>$(b.dataset.add).appendChild(itemHtml(b.dataset.add)));
+async function api(method,body){
+ const server=$('server').value.trim().replace(/\/$/,''),token=$('token').value.trim();
+ if(!server||!token)throw new Error('Preencha o endereço do servidor e a chave de acesso.');
+ localStorage.setItem('botPanelServer',server);sessionStorage.setItem('botPanelToken',token);
+ const r=await fetch(server+'/bot/panel-config',{method,headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:body?JSON.stringify(body):undefined});
+ const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.error||('Erro '+r.status));return data;
+}
+function fill(data){
+ $('enabled').checked=!!data.enabled;const e=data.editable||{};
+ ['menuIntro','plansText','pixKey','pixName','serviceStart','serviceEnd','androidApp','oldTvApp','oldTvLicensePrice'].forEach(id=>$(id).value=e[id]??'');
+ fillList('paidApps',e.paidApps);fillList('partnerApps',e.partnerApps);fillList('extraOptions',e.extraOptions);
+ $('conn').textContent=data.status?('Bot '+(data.enabled?'ligado':'desligado')+' • pedidos pendentes: '+data.status.pendingTotal):'';
+}
+$('load').onclick=async()=>{try{status('Carregando...');fill(await api('GET'));status('Configurações carregadas ✅')}catch(e){status(e.message,true)}};
+$('save').onclick=async()=>{try{status('Salvando...');const editable={};
+ ['menuIntro','plansText','pixKey','pixName','serviceStart','serviceEnd','androidApp','oldTvApp'].forEach(id=>editable[id]=$(id).value.trim());
+ editable.oldTvLicensePrice=$('oldTvLicensePrice').value===''?null:Number($('oldTvLicensePrice').value);
+ editable.paidApps=readList('paidApps').map(o=>({name:o.name,licensePrice:o.licensePrice===''?null:Number(o.licensePrice)}));
+ editable.partnerApps=readList('partnerApps');editable.extraOptions=readList('extraOptions');
+ fill(await api('POST',{enabled:$('enabled').checked,editable}));
+ status('Salvo ✅ O bot já usa as novas configurações.');
+}catch(e){status(e.message,true)}};
+if($('token').value)$('load').click();
+</script></body></html>
