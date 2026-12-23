@@ -10,7 +10,7 @@ const money=v=>'R$ '+Number(v||0).toFixed(2).replace('.',',');
 const fmt=v=>{if(!v)return'—';const p=String(v).slice(0,10).split('-');return p[2]+'/'+p[1]+'/'+p[0]};
 const days=v=>{if(!v)return null;const a=new Date();a.setHours(0,0,0,0);return Math.round((new Date(String(v).slice(0,10)+'T00:00:00')-a)/86400000)};
 const DEF=[[-3,'Olá {nome}! Faltam 3 dias para sua assinatura vencer ({vencimento}). Valor: {valor}.'],[-2,'Olá {nome}! Faltam 2 dias para sua assinatura vencer ({vencimento}). Valor: {valor}.'],[-1,'Olá {nome}! Amanhã ({vencimento}) vence sua assinatura. Valor: {valor}.'],[0,'Olá {nome}! Hoje ({vencimento}) é o vencimento da sua assinatura. Valor: {valor}.'],[1,'Olá {nome}! Sua assinatura venceu ontem ({vencimento}). Valor: {valor}.'],[3,'Olá {nome}! Sua assinatura está vencida há 3 dias ({vencimento}). Valor: {valor}.']];
-let clients=[],templates=[];
+let clients=[],templates=[],serversById={},orgAtual=null;
 const cfgKey='gpWhatsappQrConfig';
 /* ============================================================
    SERVICO WHATSAPP QR — CONFIGURACAO (so o dono do painel mexe)
@@ -130,16 +130,73 @@ function renderQr(){
  <label>Hora do disparo</label><input id="gpQrHour" type="time" value="${esc(cfg.hour||'09:00')}">
  <label>Limite de mensagens por dia</label><input id="gpQrLimit" type="number" min="1" max="200" value="${Number(cfg.dailyLimit||30)}">
  <button id="gpQrSave" type="button">Salvar</button>
- <div class="aviso">💬 <b>Conexão pelo seu WhatsApp:</b> as mensagens saem do seu número, igual ao WhatsApp Web. Use com moderação e limite baixo para manter sua conta segura. A lista de clientes é atualizada quando você abre o painel ou salva aqui.</div>`;
+ <div class="aviso">💬 <b>Conexão pelo seu WhatsApp:</b> as mensagens saem do seu número, igual ao WhatsApp Web. Use com moderação e limite baixo para manter sua conta segura. A lista de clientes (com servidor e lista M3U) é atualizada no bot quando você abre o painel, salva um cliente ou salva aqui.</div>`;
  box.querySelector('#gpQrConfigBtn').onclick=()=>{const c=$('gpQrCampos');c.style.display=c.style.display==='none'?'block':'none'};box.querySelector('#gpQrConnect').onclick=()=>qrAction('connect');box.querySelector('#gpQrStatusBtn').onclick=()=>qrAction('status');box.querySelector('#gpQrSave').onclick=saveCfg;box.querySelector('#gpQrTestBtn').onclick=sendTest;
 }
-function currentCfg(){return{url:$('gpQrUrl').value.trim().replace(/\/$/,''),token:$('gpQrToken').value.trim(),enabled:$('gpQrEnabled').checked,days:[...document.querySelectorAll('.gpQrDay:checked')].map(x=>Number(x.value)),hour:$('gpQrHour').value||'09:00',dailyLimit:Number($('gpQrLimit').value||30),testNumber:$('gpQrTestNumber').value.replace(/\D/g,'')}}
-async function api(path,opts={}){const cfg=currentCfg();if(!cfg.token)throw new Error('Falta colar o token nas configurações da conexão.');if(!cfg.url)throw new Error('Falta preencher a URL nas configurações da conexão.');const r=await fetch(cfg.url+path,{...opts,headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.token,...(opts.headers||{})}});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Erro '+r.status));return j}
+function currentCfg(){const salvo=loadCfg();if(!$('gpQrUrl'))return{url:String(salvo.url||SERVICO_WHATSAPP_URL).trim().replace(/\/$/,''),token:String(salvo.token||SERVICO_WHATSAPP_TOKEN).trim(),enabled:!!salvo.enabled,days:salvo.days||[-1,0],hour:salvo.hour||'09:00',dailyLimit:Number(salvo.dailyLimit||30),testNumber:String(salvo.testNumber||'').replace(/\D/g,'')};return{url:$('gpQrUrl').value.trim().replace(/\/$/,''),token:$('gpQrToken').value.trim(),enabled:$('gpQrEnabled').checked,days:[...document.querySelectorAll('.gpQrDay:checked')].map(x=>Number(x.value)),hour:$('gpQrHour').value||'09:00',dailyLimit:Number($('gpQrLimit').value||30),testNumber:$('gpQrTestNumber').value.replace(/\D/g,'')}}
+async function api(path,opts={},cfg=currentCfg()){if(!cfg.token)throw new Error('Falta colar o token nas configurações da conexão.');if(!cfg.url)throw new Error('Falta preencher a URL nas configurações da conexão.');const r=await fetch(cfg.url+path,{...opts,headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.token,...(opts.headers||{})}});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Erro '+r.status));return j}
+/* ===== Sincronizacao com o bot (cobrança + atendimento) =====
+   O bot reconhece o cliente pelo WhatsApp usando esta lista. Por isso
+   ela vai completa: status, nome do servidor e a lista M3U exata
+   salva no cadastro (history.m3u) — e e reenviada ao abrir o painel
+   e logo depois de salvar/renovar/excluir cliente ou servidor, sem
+   precisar salvar a configuracao do WhatsApp de novo. */
+function clientsPayload(){return clients.map(c=>({id:c.id,name:c.name,whatsapp:c.whatsapp,value:c.value,plan:c.plan,due_date:c.due_date,status:c.status||'',server_name:(serversById[c.server_id]||{}).name||'',m3u:(c.history&&typeof c.history==='object'&&!Array.isArray(c.history)&&typeof c.history.m3u==='string')?c.history.m3u:''}))}
+function templatesPayload(){return templates.length?templates:DEF.map(([day_offset,message])=>({day_offset,message}))}
+async function recarregarClientes(){
+ if(!orgAtual){const{data:{user}}=await sb.auth.getUser();if(!user)return false;const{data:p}=await sb.from('profiles').select('organization_id').eq('id',user.id).maybeSingle();orgAtual=p?.organization_id;if(!orgAtual)return false}
+ const[a,sv,t]=await Promise.all([
+  sb.from('clients').select('id,name,whatsapp,value,plan,due_date,status,server_id,history').eq('organization_id',orgAtual),
+  sb.from('servers').select('id,name').eq('organization_id',orgAtual),
+  sb.from('whatsapp_templates').select('day_offset,message').eq('organization_id',orgAtual)]);
+ if(a.error)throw a.error;
+ clients=a.data||[];serversById=Object.fromEntries((sv.data||[]).map(x=>[x.id,x]));templates=t.data||[];
+ return true;
+}
+let sincronizandoBot=false,syncBotPendente=false;
+async function sincronizarBot(){
+ const salvo=loadCfg();
+ const cfg={url:String(salvo.url||SERVICO_WHATSAPP_URL).trim().replace(/\/$/,''),token:String(salvo.token||SERVICO_WHATSAPP_TOKEN).trim()};
+ if(!cfg.token||!cfg.url)return false; /* sem token neste aparelho: nada a sincronizar */
+ if(sincronizandoBot){syncBotPendente=true;return false}
+ sincronizandoBot=true;
+ try{
+  if(!await recarregarClientes())return false;
+  render();
+  /* Preserva liga/desliga, dias, hora e limite que ja estao no
+     servidor: a sincronizacao automatica so atualiza os clientes,
+     nunca muda a cobranca por conta propria. */
+  let servidor=null;try{servidor=await api('/config',{},cfg)}catch{}
+  const base=(servidor&&typeof servidor==='object')?servidor:salvo;
+  await api('/config',{method:'POST',body:JSON.stringify({enabled:!!base.enabled,days:base.days||salvo.days||[-1,0],hour:base.hour||salvo.hour||'09:00',dailyLimit:Number(base.dailyLimit||salvo.dailyLimit||30),clients:clientsPayload(),templates:templatesPayload()})},cfg);
+  return true;
+ }finally{sincronizandoBot=false;if(syncBotPendente){syncBotPendente=false;agendarSyncBot()}}
+}
+let syncBotTimer=null;
+function agendarSyncBot(){if(syncBotTimer)clearTimeout(syncBotTimer);syncBotTimer=setTimeout(()=>{syncBotTimer=null;sincronizarBot().catch(e=>console.warn('[Bot sync]',e))},1500)}
+window.__gpSincronizarBot=sincronizarBot;
+/* Salvar/renovar/excluir cliente (ou servidor) grava na tabela do
+   Supabase: logo depois de uma gravacao que deu certo, manda a lista
+   nova p/ o bot. Leitura (GET) nao dispara nada. */
+if(!window.__gpBotSyncFetch){
+ window.__gpBotSyncFetch=true;
+ const fetchOriginal=window.fetch.bind(window);
+ window.fetch=async(...args)=>{
+  const resp=await fetchOriginal(...args);
+  try{
+   const req=args[0];
+   const url=typeof req==='string'?req:((req&&req.url)||'');
+   const method=String((args[1]&&args[1].method)||(req&&req.method)||'GET').toUpperCase();
+   if(resp&&resp.ok&&['POST','PATCH','PUT','DELETE'].includes(method)&&/\/rest\/v1\/(clients|servers)(\?|$)/.test(url))agendarSyncBot();
+  }catch{}
+  return resp;
+ };
+}
 let qrPollId=0;
 async function qrAction(kind){const st=$('gpQrStatus');const img=$('gpQrImg');const meu=++qrPollId;st.textContent='Consultando serviço…';try{let j=await api(kind==='connect'?'/connect':'/status',{method:kind==='connect'?'POST':'GET'});for(let i=0;i<90&&meu===qrPollId;i++){if(j.connected){st.textContent='✅ WhatsApp conectado.';img.style.display='none';return}if(j.qr){if(img.src!==j.qr)img.src=j.qr;img.style.display='block';st.textContent='📷 Escaneie o QR abaixo no WhatsApp (Aparelhos conectados → Conectar aparelho). Ele se renova sozinho.'}else{img.style.display='none';st.textContent='⏳ Gerando o QR code… aguarde alguns segundos.'}await new Promise(r=>setTimeout(r,2000));if(meu!==qrPollId)return;j=await api('/status');if(i>0&&i%15===0&&!j.qr&&!j.connected)j=await api('/connect',{method:'POST'})}if(meu===qrPollId)st.textContent='⏳ Ainda aguardando. Toque em Conectar / mostrar QR de novo.'}catch(e){if(meu===qrPollId)st.textContent='❌ '+e.message+(e.message.includes('token')?' Toque no botão laranja ⚙️ Configurar conexão, cole o token e salve.':' Tente de novo em alguns instantes.')}}
 async function sendTest(){const st=$('gpQrTestStatus');const btn=$('gpQrTestBtn');const number=$('gpQrTestNumber').value.replace(/\D/g,'');if(number.length<10||number.length>13){st.textContent='❌ Digite o número com DDD, ex.: 82999998888.';return}btn.disabled=true;st.textContent='📨 Enviando mensagem de teste…';try{const r=await api('/send',{method:'POST',body:JSON.stringify({number,text:'✅ Mensagem de teste do GestorPro. Se você recebeu esta mensagem, o WhatsApp do painel está funcionando!'})});const cfg=currentCfg();localStorage.setItem(cfgKey,JSON.stringify(cfg));st.textContent='✅ Mensagem de teste enviada para '+(r.jid?('+'+r.jid.split('@')[0]):number)+'! Confira seu WhatsApp.'}catch(e){st.textContent='❌ '+e.message+(e.message.includes('token')?' Toque no botão laranja ⚙️ Configurar conexão, cole o token e salve.':e.message.includes('não conectado')?' Conecte escaneando o QR primeiro.':' Tente de novo em alguns instantes.')}finally{btn.disabled=false}}
-async function saveCfg(){const cfg=currentCfg();localStorage.setItem(cfgKey,JSON.stringify(cfg));const st=$('gpQrStatus');try{await api('/config',{method:'POST',body:JSON.stringify({enabled:cfg.enabled,days:cfg.days,hour:cfg.hour,dailyLimit:cfg.dailyLimit,clients:clients.map(c=>({id:c.id,name:c.name,whatsapp:c.whatsapp,value:c.value,plan:c.plan,due_date:c.due_date})),templates:templates.length?templates:DEF.map(([day_offset,message])=>({day_offset,message}))})});st.textContent='✅ Salvo.'}catch(e){st.textContent='⚠️ Preferências salvas neste aparelho. A conexão será ativada quando o serviço estiver no ar.'}}
-async function load(){try{const{data:{user}}=await sb.auth.getUser();if(!user)return;const{data:p}=await sb.from('profiles').select('organization_id').eq('id',user.id).maybeSingle();const org=p?.organization_id;if(!org)return;const a=await sb.from('clients').select('id,name,whatsapp,value,plan,due_date').eq('organization_id',org);clients=a.data||[];const t=await sb.from('whatsapp_templates').select('day_offset,message').eq('organization_id',org);templates=t.data||[];render();const cfg=loadCfg();if(cfg.enabled&&cfg.url&&cfg.token){/* atualiza lista no serviço ao abrir o painel */setTimeout(()=>{if($('gpQrSave'))saveCfg().catch(()=>{})},800)}}catch(e){console.warn('[Cobrar agora]',e)}}
+async function saveCfg(){const cfg=currentCfg();localStorage.setItem(cfgKey,JSON.stringify(cfg));const st=$('gpQrStatus');try{await recarregarClientes();await api('/config',{method:'POST',body:JSON.stringify({enabled:cfg.enabled,days:cfg.days,hour:cfg.hour,dailyLimit:cfg.dailyLimit,clients:clientsPayload(),templates:templatesPayload()})});st.textContent='✅ Salvo.'}catch(e){st.textContent='⚠️ Preferências salvas neste aparelho. A conexão será ativada quando o serviço estiver no ar.'}}
+async function load(){try{if(!await recarregarClientes())return;render();const cfg=loadCfg();if((cfg.url||SERVICO_WHATSAPP_URL)&&cfg.token){/* atualiza lista no bot ao abrir o painel (mesmo com a cobranca desligada: o atendimento usa a lista) */setTimeout(()=>{sincronizarBot().catch(e=>console.warn('[Bot sync]',e))},800)}}catch(e){console.warn('[Cobrar agora]',e)}}
 let observando=false;
 function boot(){
  load();
