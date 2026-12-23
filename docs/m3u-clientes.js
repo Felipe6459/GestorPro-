@@ -1,9 +1,11 @@
 import{createClient}from'https://esm.sh/@supabase/supabase-js@2';
 /* Link M3U por cliente + mudar M3U em massa por servidor.
-   O link de cada cliente e montado do endereco (host) do servidor dele
-   + usuario/senha ja cadastrados no cliente. Trocar o endereco do
-   servidor atualiza o link de TODOS os clientes daquele servidor de
-   uma vez, sem mexer no usuario/senha de ninguem.
+   REGRA (Felipe, 22/12): extrair do Sigma mantem a lista M3U EXATAMENTE
+   como veio, so daquele cliente, sem alterar nenhum outro cliente nem o
+   endereco do servidor. So a atualizacao em massa muda a lista, e so dos
+   clientes do servidor escolhido: todos ficam com a DNS colocada, cada
+   um com seu proprio usuario/senha. Servidor e obrigatorio no cadastro.
+   A lista exata de cada cliente fica salva no cadastro dele (history.m3u).
    So painel: nao mexe no servidor WhatsApp nem no bot. */
 if(window.__gpM3uBoot){throw new Error('gpM3u ja iniciado')}
 window.__gpM3uBoot=true;
@@ -47,30 +49,59 @@ function extrairDoLink(link){
   }catch{return{base:'',usuario:'',senha:''}}
 }
 window.__gpM3u={linkM3u,extrairDoLink,baseServidor};
-function aplicarM3uImportada(link){
+function m3uSalva(c){const h=c&&c.history;return h&&typeof h==='object'&&typeof h.m3u==='string'?h.m3u:''}
+function linkCliente(c,servidor){
+  const salva=m3uSalva(c);
+  if(salva){const x=extrairDoLink(salva);if(!x.usuario||String(x.usuario)===String(c.username||''))return salva}
+  return linkM3u(servidor,c.username,c.password);
+}
+function guardarPendente(m3u){
+  try{
+    const x=extrairDoLink(m3u);
+    const usuario=(($('sigmaUser')||{}).value||x.usuario||'').trim();
+    if(!m3u||!usuario)return;
+    localStorage.setItem('gpM3uPendente',JSON.stringify({m3u,usuario,server_id:($('server')||{}).value||'',cid:($('cid')||{}).value||''}));
+  }catch{}
+}
+async function aplicarPendente(){
+  let pend=null;try{pend=JSON.parse(localStorage.getItem('gpM3uPendente')||'null')}catch{}
+  if(!pend||!pend.m3u||!clientes.length)return;
+  const c=clientes.find(x=>(pend.cid&&String(x.id)===String(pend.cid))||(String(x.username||'')===String(pend.usuario)&&(!pend.server_id||String(x.server_id||'')===String(pend.server_id))));
+  if(!c)return;
+  if(m3uSalva(c)===pend.m3u){try{localStorage.removeItem('gpM3uPendente')}catch{}return}
+  const hist=(c.history&&typeof c.history==='object'&&!Array.isArray(c.history))?{...c.history}:{};
+  hist.m3u=pend.m3u;
+  const r=await sb.from('clients').update({history:hist}).eq('id',c.id);
+  if(!r.error){c.history=hist;try{localStorage.removeItem('gpM3uPendente')}catch{}renderLista()}
+}
+function aplicarM3uImportada(link,dnsLista){
   const m3u=String(link||'').trim();if(!m3u||!garantirCampoCliente())return false;
   const inp=$('gpM3uCliente');inp.value=m3u;inp.dataset.importada='1';
-  /* Casa o servidor do cliente pelo endereco da lista importada. */
-  try{
-    const origem=new URL(m3u).origin;
-    const match=servidores.find(sv=>{try{return new URL(baseServidor(sv)).origin===origem}catch{return false}});
-    if(match&&$('server'))$('server').value=match.id;
-  }catch{}
+  /* Marca o servidor casando qualquer DNS da extracao (o Lume tem varias
+     DNS para o mesmo servidor). Nao altera o endereco do servidor nem
+     a lista de nenhum outro cliente: a lista fica como foi extraida. */
+  const origens=new Set();
+  [m3u,...(Array.isArray(dnsLista)?dnsLista:[])].forEach(u=>{try{origens.add(new URL(String(u)).origin)}catch{}});
+  const match=servidores.find(sv=>{try{return origens.has(new URL(baseServidor(sv)).origin)}catch{return false}});
+  if(match&&$('server'))$('server').value=match.id;
+  guardarPendente(m3u);
   const dica=$('gpM3uClienteDica');
-  if(dica)dica.textContent='✅ Lista M3U preenchida automaticamente da importação do Sigma.';
+  if(dica)dica.textContent=($('server')&&$('server').value)
+    ?'✅ Lista M3U como foi extraída do Sigma, só deste cliente. Nenhum outro cliente foi alterado.'
+    :'⚠️ Lista M3U como foi extraída do Sigma. Marque o servidor deste cliente (obrigatório) antes de salvar.';
   return true;
 }
-window.addEventListener('gp-sigma-m3u',e=>{aplicarM3uImportada(e.detail&&e.detail.m3u)});
+window.addEventListener('gp-sigma-m3u',e=>{aplicarM3uImportada(e.detail&&e.detail.m3u,e.detail&&e.detail.dns)});
 
 /* ---------- dados ---------- */
 async function carregar(){
   const[s,c]=await Promise.all([
     sb.from('servers').select('id,name,host,port,active').order('name'),
-    sb.from('clients').select('id,name,whatsapp,status,server_id,username,password').order('name')
+    sb.from('clients').select('id,name,whatsapp,status,server_id,username,password,history').order('name')
   ]);
   if(s.error||c.error){status('Erro ao carregar: '+((s.error||c.error).message));return}
   servidores=s.data||[];clientes=c.data||[];carregado=true;
-  renderServidores();renderLista();atualizarCampoCliente();
+  renderServidores();renderLista();atualizarCampoCliente();aplicarPendente();
 }
 function servidorSelecionado(){return servidores.find(s=>String(s.id)===String(($('gpM3uServidor')||{}).value||''))}
 function clientesDoServidor(id){return clientes.filter(c=>String(c.server_id||'')===String(id||''))}
@@ -102,7 +133,7 @@ function garantirCard(){
   if(card.dataset.pronto)return card;
   card.dataset.pronto='1';
   card.innerHTML=`<h3>🔗 Link M3U dos clientes</h3>
-  <p>O link de cada cliente é montado com o endereço do servidor + o usuário e a senha dele. Se o servidor trocar de endereço, mude aqui uma vez e o link de <b>todos os clientes desse servidor</b> atualiza junto — o usuário e a senha de cada um continuam os mesmos.</p>
+  <p>A lista de cada cliente fica como foi extraída do Sigma. Só esta troca em massa muda a lista, e <b>só dos clientes do servidor escolhido</b>: todos ficam com a DNS que você colocar, cada um com seu usuário e senha. Clientes de outro servidor, ou sem servidor marcado, não são alterados.</p>
   <label>Servidor</label>
   <select id="gpM3uServidor"></select>
   <label>Endereço atual do servidor (base do link M3U)</label>
@@ -135,12 +166,14 @@ function renderLista(){
   const s=servidorSelecionado();
   if(!s){lista.innerHTML='<p>Nenhum servidor selecionado.</p>';if(qtd)qtd.textContent='';return}
   const cs=clientesDoServidor(s.id);
-  const comLink=cs.filter(c=>linkM3u(s,c.username,c.password)).length;
-  if(qtd)qtd.textContent=cs.length
+  const comLink=cs.filter(c=>linkCliente(c,s)).length;
+  const semServidor=clientes.filter(c=>!c.server_id).length;
+  if(qtd)qtd.textContent=(cs.length
     ?cs.length+' cliente(s) neste servidor · '+comLink+' com link M3U pronto'+(cs.length-comLink?' · '+(cs.length-comLink)+' sem usuário/senha cadastrado(s)':'')+'.'
-    :'Nenhum cliente neste servidor ainda.';
+    :'Nenhum cliente neste servidor ainda.')
+    +(semServidor?' ⚠️ '+semServidor+' cliente(s) sem servidor marcado: a troca em massa não mexe neles. Edite e marque o servidor.':'');
   lista.innerHTML=cs.length?cs.map(c=>{
-    const link=linkM3u(s,c.username,c.password);
+    const link=linkCliente(c,s);
     return `<div class="gp-m3u-row"><span class="info"><b>${esc(c.name||'Cliente')}</b><small>${link?esc(link):'⚠️ Sem usuário/senha cadastrados — edite o cliente e preencha Usuário Sigma e Senha Sigma.'}</small></span>${link?`<button type="button" class="sec" data-gp-m3u-copiar="${esc(link)}">Copiar link</button>`:''}</div>`;
   }).join(''):'<p>Nenhum cliente neste servidor.</p>';
   lista.querySelectorAll('[data-gp-m3u-copiar]').forEach(b=>b.onclick=()=>copiar(b.dataset.gpM3uCopiar,b));
@@ -159,21 +192,33 @@ async function mudarEmMassa(){
   const exemplo=cs.find(c=>c.username&&c.password);
   const antes=exemplo?linkM3u(s,exemplo.username,exemplo.password):'';
   const depois=exemplo?linkM3u({host:novaBase,port:null},exemplo.username,exemplo.password):'';
+  const semServidor=clientes.filter(c=>!c.server_id).length;
   const ok=confirm('Mudar o M3U em massa do servidor "'+s.name+'"?\n\n'
     +cs.length+' cliente(s) usam este servidor ('+comCred+' com usuário/senha).\n'
-    +'Só o endereço do servidor muda. O usuário e a senha de cada cliente continuam os mesmos.\n'
+    +'Só os clientes DESTE servidor mudam, todos para a DNS colocada. O usuário e a senha de cada cliente continuam os mesmos.\n'
+    +'Clientes de outro servidor'+(semServidor?' e os '+semServidor+' sem servidor marcado':'')+' NÃO são alterados.\n'
     +(exemplo?'\nExemplo ('+exemplo.name+'):\nAntes: '+antes+'\nDepois: '+depois+'\n':'')
     +'\nConfirmar?');
   if(!ok)return;
-  const btn=$('gpM3uMassa');btn.disabled=true;status('Mudando o endereço do servidor...');
-  /* Grava so o host do servidor: o link de todos os clientes dele
-     passa a ser montado com o novo endereco. Usuario/senha intactos. */
+  const btn=$('gpM3uMassa');btn.disabled=true;status('Mudando o M3U dos clientes deste servidor...');
   const r=await sb.from('servers').update({host:novaBase}).eq('id',s.id);
+  if(r.error){btn.disabled=false;return status('Não foi possível mudar: '+r.error.message)}
+  /* Grava a lista nova no cadastro de cada cliente DESTE servidor:
+     mesma DNS colocada, usuario/senha proprios de cada um. */
+  let feitos=0,falhas=0;
+  for(const c of cs){
+    if(!c.username||!c.password)continue;
+    const hist=(c.history&&typeof c.history==='object'&&!Array.isArray(c.history))?{...c.history}:{};
+    hist.m3u=linkM3u({host:novaBase,port:null},c.username,c.password);
+    const u=await sb.from('clients').update({history:hist}).eq('id',c.id);
+    if(u.error)falhas++;else feitos++;
+  }
   btn.disabled=false;
-  if(r.error)return status('Não foi possível mudar: '+r.error.message);
   await carregar();
   status('✅ M3U mudado em massa no servidor "'+s.name+'".\n'
-    +comCred+' cliente(s) já estão com o link novo (mesmo usuário e senha de cada um). Confira na lista abaixo e copie o link de quem precisar.');
+    +feitos+' cliente(s) deste servidor já estão com a DNS colocada (mesmo usuário e senha de cada um).'
+    +(falhas?'\n⚠️ '+falhas+' cliente(s) não gravaram a lista nova; tente de novo.':'')
+    +'\nNenhum cliente de outro servidor foi alterado. Confira na lista abaixo.');
 }
 
 /* ---------- campo no cadastro do cliente ---------- */
@@ -198,14 +243,47 @@ function garantirCampoCliente(){
     }
   });
   $('gpM3uClienteCopiar').onclick=()=>{if(inp.value)copiar(inp.value,$('gpM3uClienteCopiar'))};
+  /* Marcar/trocar o servidor NAO reescreve a lista extraida. So editar
+     usuario/senha na mao remonta o link. */
   ['server','sigmaUser','sigmaPass'].forEach(id=>{
-    const el=$(id);if(el&&!el.dataset.gpM3uBound){el.dataset.gpM3uBound='1';const manual=()=>{const c=$('gpM3uCliente');if(c&&document.activeElement===el)delete c.dataset.importada;atualizarCampoCliente()};el.addEventListener('input',manual);el.addEventListener('change',manual)}
+    const el=$(id);if(el&&!el.dataset.gpM3uBound){el.dataset.gpM3uBound='1';const manual=()=>{const c=$('gpM3uCliente');if(c&&id!=='server'&&document.activeElement===el)delete c.dataset.importada;atualizarCampoCliente()};el.addEventListener('input',manual);el.addEventListener('change',manual)}
   });
+  instalarServidorObrigatorio();
   return true;
+}
+function instalarServidorObrigatorio(){
+  const sel=$('server');if(!sel)return;
+  sel.required=true;
+  const lab=sel.closest('.field')&&sel.closest('.field').querySelector('label');
+  if(lab&&!/\*/.test(lab.textContent))lab.textContent='Servidor *';
+  if(sel.dataset.gpM3uGuard)return;sel.dataset.gpM3uGuard='1';
+  const conferir=e=>{
+    if(!sel.value){
+      e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+      alert('Marque o servidor do cliente antes de salvar.\n\nSem servidor marcado, a troca de M3U em massa não sabe de qual servidor ele é.');
+      sel.focus();sel.scrollIntoView({behavior:'smooth',block:'center'});
+      return false;
+    }
+    const campo=$('gpM3uCliente');
+    if(campo&&campo.value)guardarPendente(campo.value.trim());
+    setTimeout(carregar,2500);setTimeout(carregar,6000);
+    return true;
+  };
+  document.addEventListener('click',e=>{if(e.target.closest('#saveClientBtn'))conferir(e)},true);
+  const form=$('clientForm');if(form)form.addEventListener('submit',conferir,true);
 }
 function atualizarCampoCliente(forcar){
   if(!garantirCampoCliente())return;
   const inp=$('gpM3uCliente');
+  const cid=(($('cid')||{}).value||'').trim();
+  if(cid&&inp.dataset.cidCarregado!==cid){
+    inp.dataset.cidCarregado=cid;
+    const c=clientes.find(x=>String(x.id)===cid);
+    const salva=c?linkCliente(c,servidores.find(x=>String(x.id)===String(c.server_id||''))):'';
+    if(salva){inp.value=salva;inp.dataset.importada='1';return}
+    delete inp.dataset.importada;
+  }
+  if(!cid&&inp.dataset.cidCarregado){inp.dataset.cidCarregado='';delete inp.dataset.importada;inp.value=''}
   if(inp.dataset.importada==='1'&&inp.value)return;
   if(!forcar&&document.activeElement===inp)return;
   const sid=($('server')||{}).value||'';
