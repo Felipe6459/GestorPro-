@@ -35,9 +35,9 @@ function linkM3u(servidor,usuario,senha){
   }
   if(/get\.php/i.test(base)){
     const sep=base.includes('?')?'&':'?';
-    return base+sep+'username='+encodeURIComponent(user)+'&password='+encodeURIComponent(pass)+'&type=m3u_plus&output=ts';
+    return base+sep+'username='+encodeURIComponent(user)+'&password='+encodeURIComponent(pass)+'&type=m3u_plus&output=mpegts';
   }
-  return base+'/get.php?username='+encodeURIComponent(user)+'&password='+encodeURIComponent(pass)+'&type=m3u_plus&output=ts';
+  return base+'/get.php?username='+encodeURIComponent(user)+'&password='+encodeURIComponent(pass)+'&type=m3u_plus&output=mpegts';
 }
 function extrairDoLink(link){
   try{
