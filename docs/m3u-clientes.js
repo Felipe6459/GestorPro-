@@ -47,6 +47,20 @@ function extrairDoLink(link){
   }catch{return{base:'',usuario:'',senha:''}}
 }
 window.__gpM3u={linkM3u,extrairDoLink,baseServidor};
+function aplicarM3uImportada(link){
+  const m3u=String(link||'').trim();if(!m3u||!garantirCampoCliente())return false;
+  const inp=$('gpM3uCliente');inp.value=m3u;inp.dataset.importada='1';
+  /* Casa o servidor do cliente pelo endereco da lista importada. */
+  try{
+    const origem=new URL(m3u).origin;
+    const match=servidores.find(sv=>{try{return new URL(baseServidor(sv)).origin===origem}catch{return false}});
+    if(match&&$('server'))$('server').value=match.id;
+  }catch{}
+  const dica=$('gpM3uClienteDica');
+  if(dica)dica.textContent='✅ Lista M3U preenchida automaticamente da importação do Sigma.';
+  return true;
+}
+window.addEventListener('gp-sigma-m3u',e=>{aplicarM3uImportada(e.detail&&e.detail.m3u)});
 
 /* ---------- dados ---------- */
 async function carregar(){
@@ -185,13 +199,14 @@ function garantirCampoCliente(){
   });
   $('gpM3uClienteCopiar').onclick=()=>{if(inp.value)copiar(inp.value,$('gpM3uClienteCopiar'))};
   ['server','sigmaUser','sigmaPass'].forEach(id=>{
-    const el=$(id);if(el&&!el.dataset.gpM3uBound){el.dataset.gpM3uBound='1';el.addEventListener('input',()=>atualizarCampoCliente());el.addEventListener('change',()=>atualizarCampoCliente())}
+    const el=$(id);if(el&&!el.dataset.gpM3uBound){el.dataset.gpM3uBound='1';const manual=()=>{const c=$('gpM3uCliente');if(c&&document.activeElement===el)delete c.dataset.importada;atualizarCampoCliente()};el.addEventListener('input',manual);el.addEventListener('change',manual)}
   });
   return true;
 }
 function atualizarCampoCliente(forcar){
   if(!garantirCampoCliente())return;
   const inp=$('gpM3uCliente');
+  if(inp.dataset.importada==='1'&&inp.value)return;
   if(!forcar&&document.activeElement===inp)return;
   const sid=($('server')||{}).value||'';
   const s=servidores.find(x=>String(x.id)===String(sid));
@@ -218,6 +233,7 @@ const vigia=setInterval(()=>{
   const okCard=!!$('gpM3uCard')&&$('gpM3uCard').parentElement===document.querySelector('section#servers');
   const okCampo=garantirCampoCliente();
   if(!okCard)garantirCard();
+  if(okCampo&&window.__gpSigmaM3uImportada&&!($('gpM3uCliente')||{}).value)aplicarM3uImportada(window.__gpSigmaM3uImportada);
   if(okCampo)atualizarCampoCliente();
   if(tentativas>40)clearInterval(vigia);
 },1500);
