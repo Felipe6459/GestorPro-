@@ -141,12 +141,12 @@ async function api(path,opts={},cfg=currentCfg()){if(!cfg.token)throw new Error(
    salva no cadastro (history.m3u) — e e reenviada ao abrir o painel
    e logo depois de salvar/renovar/excluir cliente ou servidor, sem
    precisar salvar a configuracao do WhatsApp de novo. */
-function clientsPayload(){return clients.map(c=>({id:c.id,name:c.name,whatsapp:c.whatsapp,value:c.value,plan:c.plan,due_date:c.due_date,status:c.status||'',server_name:(serversById[c.server_id]||{}).name||'',m3u:(c.history&&typeof c.history==='object'&&!Array.isArray(c.history)&&typeof c.history.m3u==='string')?c.history.m3u:''}))}
+function clientsPayload(){return clients.map(c=>({id:c.id,name:c.name,whatsapp:c.whatsapp,value:c.value,plan:c.plan,screens:c.screens,due_date:c.due_date,status:c.status||'',server_name:(serversById[c.server_id]||{}).name||'',m3u:(c.history&&typeof c.history==='object'&&!Array.isArray(c.history)&&typeof c.history.m3u==='string')?c.history.m3u:''}))}
 function templatesPayload(){return templates.length?templates:DEF.map(([day_offset,message])=>({day_offset,message}))}
 async function recarregarClientes(){
  if(!orgAtual){const{data:{user}}=await sb.auth.getUser();if(!user)return false;const{data:p}=await sb.from('profiles').select('organization_id').eq('id',user.id).maybeSingle();orgAtual=p?.organization_id;if(!orgAtual)return false}
  const[a,sv,t]=await Promise.all([
-  sb.from('clients').select('id,name,whatsapp,value,plan,due_date,status,server_id,history').eq('organization_id',orgAtual),
+  sb.from('clients').select('id,name,whatsapp,value,plan,screens,due_date,status,server_id,history').eq('organization_id',orgAtual),
   sb.from('servers').select('id,name').eq('organization_id',orgAtual),
   sb.from('whatsapp_templates').select('day_offset,message').eq('organization_id',orgAtual)]);
  if(a.error)throw a.error;
